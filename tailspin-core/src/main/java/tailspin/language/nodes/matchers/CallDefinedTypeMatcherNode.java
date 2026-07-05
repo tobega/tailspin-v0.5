@@ -37,7 +37,7 @@ public abstract class CallDefinedTypeMatcherNode extends MatcherNode {
         @SuppressWarnings("unused") TemplatesInstance templates,
         Object currentValue,
         @Cached("create(templates.callTarget())") DirectCallNode directCallNode) {
-      return directCallNode.call(templates.definingScope(), currentValue);
+      return directCallNode.call(false, templates.definingScope(), currentValue);
     }
   }
 }

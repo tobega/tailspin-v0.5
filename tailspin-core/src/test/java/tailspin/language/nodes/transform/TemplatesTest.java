@@ -19,6 +19,7 @@ import tailspin.language.nodes.matchers.AlwaysTrueMatcherNode;
 import tailspin.language.nodes.matchers.EqualityMatcherNode;
 import tailspin.language.nodes.numeric.AddNode;
 import tailspin.language.nodes.numeric.IntegerLiteral;
+import tailspin.language.nodes.transform.TemplatesRootNode.TemplatesType;
 import tailspin.language.nodes.value.ReadContextValueNode;
 import tailspin.language.runtime.Templates;
 import tailspin.language.runtime.stream.ListStream;
@@ -41,11 +42,11 @@ public class TemplatesTest {
     StatementNode second = EmitNode.create(ResultAggregatingNode.create(expr2),
         sourceSection);
 
-    CallTarget callTarget = TemplatesRootNode.create(fdb.build(), createScopeFdb().build(), BlockNode.create(List.of(first, second),
-            sourceSection),
-        sourceSection);
+    CallTarget callTarget = TemplatesRootNode.create(TemplatesType.AUXILIARY, fdb.build(), createScopeFdb().build(),
+        BlockNode.create(List.of(first, second), sourceSection)
+    );
     @SuppressWarnings("unchecked")
-    ListStream stream = (ListStream) callTarget.call(null, 3L);
+    ListStream stream = (ListStream) callTarget.call(false, null, 3L);
     assertEquals(8L, stream.next());
     assertEquals(10L, stream.next());
     assertFalse(stream.hasNext());
@@ -70,10 +71,9 @@ public class TemplatesTest {
         MatchTemplateNode.create(alwaysTrue, otherwise, sourceSection)
     ), sourceSection);
 
-    CallTarget callTarget = TemplatesRootNode.create(fdb.build(), createScopeFdb().build(), matchStatement,
-        sourceSection);
-    assertEquals(0L, callTarget.call(null, 3L));
+    CallTarget callTarget = TemplatesRootNode.create(TemplatesType.AUXILIARY, fdb.build(), createScopeFdb().build(), matchStatement);
+    assertEquals(0L, callTarget.call(false, null, 3L));
 
-    assertEquals(5L, callTarget.call(null, 5L));
+    assertEquals(5L, callTarget.call(false, null, 5L));
   }
 }

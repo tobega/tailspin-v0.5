@@ -13,7 +13,7 @@ import java.util.Set;
 import tailspin.language.runtime.stream.ListStream;
 
 @ExportLibrary(InteropLibrary.class)
-public class TailspinArray implements TruffleObject {
+public class TailspinArray implements TailspinObject {
   private Object[] arrayElements;
   private long length;
   private boolean isMutable;

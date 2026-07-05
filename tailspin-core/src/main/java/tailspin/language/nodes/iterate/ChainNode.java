@@ -14,20 +14,16 @@ import tailspin.language.nodes.TransformNode;
 public abstract class ChainNode extends TransformNode {
   @Children
   private final TransformNode[] stages;
+  private final int chainSlot1;
+  private final int chainSlot2;
 
-  ChainNode(int valuesSlot, int cvSlot, int resultSlot, List<TransformNode> stages,
+  ChainNode(int chainSlot1, int chainSlot2, List<TransformNode> stageList,
       SourceSection sourceSection) {
     super(sourceSection);
-    this.stages = stages.toArray(new TransformNode[0]);
-    this.stages[0].setResultSlot(valuesSlot);
-    for (int i = 1; i < this.stages.length; i++) {
-      this.stages[i] = ChainStageNode.create(valuesSlot, cvSlot, this.stages[i]);
-      this.stages[i].setResultSlot(resultSlot);
-      int temp = valuesSlot;
-      valuesSlot = resultSlot;
-      resultSlot = temp;
-    }
-    super.setResultSlot(valuesSlot);
+    this.chainSlot1 = chainSlot1;
+    this.chainSlot2 = chainSlot2;
+    this.stages = stageList.toArray(new TransformNode[0]);
+    super.setResultSlot(this.stages[this.stages.length - 1].getResultSlot());
   }
 
   @Override
@@ -36,13 +32,15 @@ public abstract class ChainNode extends TransformNode {
     stages[stages.length - 1].setResultSlot(resultSlot);
   }
 
-  public static ChainNode create(int chainValuesSlot, int chainCvSlot, int chainResultSlot, List<TransformNode> stages) {
-    return ChainNodeGen.create(chainValuesSlot, chainCvSlot, chainResultSlot, stages, INTERNAL_CODE_SOURCE);
+  public static ChainNode create(int chainSlot1, int chainSlot2, List<TransformNode> stages) {
+    return ChainNodeGen.create(chainSlot1, chainSlot2, stages, INTERNAL_CODE_SOURCE);
   }
 
   @Specialization
   @ExplodeLoop
   public void doChain(VirtualFrame frame) {
+    frame.setObjectStatic(chainSlot1, null);
+    frame.setObjectStatic(chainSlot2, null);
     try {
       for (int i = 0; i < stages.length; i++) {
         stages[i].executeTransform(frame);

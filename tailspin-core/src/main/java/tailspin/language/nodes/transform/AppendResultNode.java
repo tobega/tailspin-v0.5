@@ -13,8 +13,10 @@ import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.profiles.CountingConditionProfile;
+import com.oracle.truffle.api.strings.TruffleString;
 import tailspin.language.nodes.array.FlattenResultNode;
 import tailspin.language.nodes.iterate.EndOfStreamException;
+import tailspin.language.runtime.TailspinObject;
 import tailspin.language.runtime.stream.ListStream;
 import tailspin.language.runtime.stream.RangeStream;
 
@@ -29,14 +31,14 @@ public abstract class AppendResultNode extends Node {
 
   @Specialization
   void doAppendResult(VirtualFrame frame, int resultSlot, Object result,
-      @Cached AppendListStreamNode appendListStreamNode) {
+      @Cached(inline = true) AppendListStreamNode appendListStreamNode) {
     if (resultNull.profile(result == null)) {
       return;
     }
     Object previous = frame.getObjectStatic(resultSlot);
     if (previousStream.profile(previous instanceof ListStream)) {
       ListStream stream = castExact(previous, ListStream.class);
-      appendListStreamNode.execute(frame, stream, result);
+      appendListStreamNode.execute(frame, this, stream, result);
     } else if(previousNullAndResultStream.profile(previous == null && (result instanceof ListStream || result instanceof RangeStream))) {
       frame.setObjectStatic(resultSlot, result);
     } else {
@@ -44,7 +46,7 @@ public abstract class AppendResultNode extends Node {
       if (previousNotNull.profile(previous != null)) {
         stream.append(previous);
       }
-      appendListStreamNode.execute(frame, stream, result);
+      appendListStreamNode.execute(frame, this, stream, result);
       if (stream.size() == 1) {
         frame.setObjectStatic(resultSlot, stream.next());
       } else {
@@ -57,18 +59,19 @@ public abstract class AppendResultNode extends Node {
     return AppendResultNodeGen.create();
   }
 
+  @GenerateInline
   public static abstract class AppendListStreamNode extends Node {
-    public abstract void execute(VirtualFrame frame, ListStream previous, Object result);
+    public abstract void execute(VirtualFrame frame, Node node, ListStream previous, Object result);
 
     @Specialization(guards = "!previous.flat")
-    void doRegular(VirtualFrame frame, ListStream previous, Object result,
-        @Cached(inline = true) MergeResultNode mergeResultNode) {
-      mergeResultNode.execute(frame, this, previous, result);
+    static void doRegular(VirtualFrame frame, Node node, ListStream previous, Object result,
+        @Cached MergeResultNode mergeResultNode) {
+      mergeResultNode.execute(frame, node, previous, result);
     }
 
     @Specialization(guards = "previous.flat")
-    void doFlat(VirtualFrame frame, ListStream previous, Object result,
-        @Cached(neverDefault = true) FlattenResultNode flattenResultNode) {
+    void doFlat(VirtualFrame frame, Node node, ListStream previous, Object result,
+        @Cached(neverDefault = true, inline = false) FlattenResultNode flattenResultNode) {
       flattenResultNode.executeFlatten(frame, previous, result);
     }
   }
@@ -89,10 +92,18 @@ public abstract class AppendResultNode extends Node {
       previous.merge(result);
     }
 
-    @Specialization
+    @Specialization(guards = "isAppendable(value)")
     @SuppressWarnings("unchecked")
-    static void doMergeRange(VirtualFrame frame, Node node, ListStream previous, RangeStream range) {
-      previous.append(range);
+    static void doAppendSimple(VirtualFrame frame, Node node, ListStream previous, Object value) {
+      previous.append(value);
+    }
+
+    static boolean isAppendable(Object candidate) {
+      return candidate instanceof Long
+          || candidate instanceof TailspinObject
+          || candidate instanceof RangeStream
+          || candidate instanceof String
+          || candidate instanceof TruffleString;
     }
 
     @Specialization(guards = "interop.isIterator(iterator)", limit = "3")
@@ -112,7 +123,7 @@ public abstract class AppendResultNode extends Node {
 
     @Fallback
     @SuppressWarnings("unchecked")
-    static void doAppend(VirtualFrame frame, Node node, ListStream previous, Object result) {
+    static void doAppendUnknown(VirtualFrame frame, Node node, ListStream previous, Object result) {
       previous.append(result);
     }
   }

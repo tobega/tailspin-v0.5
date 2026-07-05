@@ -1,6 +1,7 @@
 module tailspin.language {
   requires org.graalvm.polyglot;
   requires org.graalvm.truffle;
+  requires java.xml.crypto;
 
   exports tailspin.language;
 

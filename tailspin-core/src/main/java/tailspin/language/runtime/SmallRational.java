@@ -10,7 +10,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public class SmallRational implements TruffleObject, Comparable<SmallRational> {
+public class SmallRational implements TailspinObject, Comparable<SmallRational> {
   private final long numerator;
   private final long denominator;
 

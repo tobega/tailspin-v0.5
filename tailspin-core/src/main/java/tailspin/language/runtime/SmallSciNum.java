@@ -17,7 +17,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public final class SmallSciNum implements TruffleObject {
+public final class SmallSciNum implements TailspinObject {
 
   private static final double BITS_PER_DIGIT = 3.322;
   public static final int DEFAULT_SMALL_PRECISION = 6;

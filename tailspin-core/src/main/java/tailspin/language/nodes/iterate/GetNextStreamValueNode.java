@@ -11,14 +11,14 @@ import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.profiles.CountingConditionProfile;
-import tailspin.language.nodes.iterate.ChainStageNode.StaticReferenceNode;
+import tailspin.language.nodes.ValueNode;
 import tailspin.language.nodes.iterate.GetNextStreamValueNode.StreamPeekNode;
 import tailspin.language.nodes.iterate.GetNextStreamValueNodeGen.StreamPeekNodeGen;
 import tailspin.language.runtime.stream.ListStream;
 import tailspin.language.runtime.stream.RangeStream;
 
 @SuppressWarnings("unused")
-@NodeChild(value = "valueStream", type = StaticReferenceNode.class)
+@NodeChild(value = "valueStream", type = ValueNode.class)
 @NodeChild(value = "nextValue", type = StreamPeekNode.class, executeWith = "valueStream")
 public abstract class GetNextStreamValueNode extends Node {
   public static abstract class StreamPeekNode extends Node {
@@ -70,6 +70,7 @@ public abstract class GetNextStreamValueNode extends Node {
   }
 
   public abstract Object executeStream(VirtualFrame frame);
+  public abstract Object executeStreamArg(VirtualFrame frame, Object stream);
 
   @Specialization
   Object doListRange(VirtualFrame frame, ListStream stream, RangeStream range,
@@ -87,7 +88,11 @@ public abstract class GetNextStreamValueNode extends Node {
     return value;
   }
 
-  public static GetNextStreamValueNode create(StaticReferenceNode referenceNode) {
+  public static GetNextStreamValueNode create() {
+    return create(null);
+  }
+
+  public static GetNextStreamValueNode create(ValueNode referenceNode) {
     return GetNextStreamValueNodeGen.create(referenceNode, StreamPeekNode.create());
   }
 }

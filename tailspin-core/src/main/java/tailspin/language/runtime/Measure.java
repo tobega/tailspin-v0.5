@@ -2,7 +2,6 @@ package tailspin.language.runtime;
 
 import com.oracle.truffle.api.CompilerDirectives.ValueType;
 import com.oracle.truffle.api.interop.InteropLibrary;
-import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.library.ExportLibrary;
 import com.oracle.truffle.api.library.ExportMessage;
@@ -11,7 +10,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public record Measure(Object value, TruffleString unit) implements TruffleObject {
+public record Measure(Object value, TruffleString unit) implements TailspinObject {
 
   public static final TruffleString SCALAR = TailspinStrings.fromJavaString("1");
 

@@ -10,7 +10,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public record TaggedValue(VocabularyType type, Object value) implements TruffleObject {
+public record TaggedValue(VocabularyType type, Object value) implements TailspinObject {
   @Override
   public String toString() {
     return type.toString() + "´" + value.toString();

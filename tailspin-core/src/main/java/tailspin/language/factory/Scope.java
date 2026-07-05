@@ -16,6 +16,7 @@ import tailspin.language.nodes.StatementNode;
 import tailspin.language.nodes.transform.BlockNode;
 import tailspin.language.nodes.transform.PreconditionNode;
 import tailspin.language.nodes.transform.TemplatesRootNode;
+import tailspin.language.nodes.transform.TemplatesRootNode.TemplatesType;
 import tailspin.language.runtime.Reference;
 import tailspin.language.runtime.Reference.Slot;
 import tailspin.language.runtime.Templates;
@@ -68,13 +69,13 @@ public class Scope {
   public Templates getOrCreateMatcherTemplates() {
     if (matcherTemplates == null) {
       matcherTemplates = new Templates();
-      matcherTemplates.setAuxiliary();
     }
     return matcherTemplates;
   }
 
   public void setMatcherTemplates(Templates matcherTemplates) {
     isInMatcher = true;
+    isAuxiliary = true;
     this.matcherTemplates = matcherTemplates;
   }
 
@@ -98,14 +99,19 @@ public class Scope {
 
   boolean needsScope;
   boolean needsState;
+  boolean isAuxiliary;
   public Templates getTemplates() {
     assignReferences();
     Templates templates = isInMatcher? matcherTemplates : new Templates();
     if (needsScope) templates.setNeedsScope();
     if (needsState) templates.setNeedsState();
-    templates.setCallTarget(TemplatesRootNode.create(rootFdb.build(), scopeFdb.build(), block,
-        sourceSection));
+    TemplatesType type = isInMatcher ? TemplatesType.MATCHER : (isAuxiliary ? TemplatesType.AUXILIARY : TemplatesType.TRANSACTIONAL);
+    templates.setCallTarget(TemplatesRootNode.create(type, rootFdb.build(), scopeFdb.build(), block));
     return templates;
+  }
+
+  void setAuxiliary() {
+    isAuxiliary = true;
   }
 
   public CallTarget createProgramRootNode(TailspinLanguage language, StatementNode programBody,

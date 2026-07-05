@@ -3,7 +3,6 @@ package tailspin.language.runtime;
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.CompilerDirectives.ValueType;
 import com.oracle.truffle.api.interop.InteropLibrary;
-import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.ExportLibrary;
@@ -14,7 +13,7 @@ import java.util.Set;
 
 @ExportLibrary(InteropLibrary.class)
 @ValueType
-public class BigNumber implements TruffleObject, Comparable<BigNumber> {
+public class BigNumber implements TailspinObject, Comparable<BigNumber> {
   public static final BigNumber ZERO = new BigNumber(BigInteger.ZERO);
   public static final BigNumber ONE = new BigNumber(BigInteger.ONE);
 

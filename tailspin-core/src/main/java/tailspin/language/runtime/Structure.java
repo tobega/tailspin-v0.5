@@ -12,7 +12,7 @@ import com.oracle.truffle.api.strings.TruffleString;
 import java.util.Arrays;
 
 @ExportLibrary(InteropLibrary.class)
-public class Structure extends DynamicObject implements TruffleObject {
+public class Structure extends DynamicObject implements TailspinObject {
   private boolean isMutable = true;
 
   public Structure(Shape shape) {

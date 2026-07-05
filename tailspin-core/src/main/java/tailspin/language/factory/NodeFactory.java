@@ -26,6 +26,7 @@ import tailspin.language.nodes.array.ArrayReadNode;
 import tailspin.language.nodes.array.PrefixIndexNode;
 import tailspin.language.nodes.array.SuffixIndexNode;
 import tailspin.language.nodes.iterate.ChainNode;
+import tailspin.language.nodes.iterate.ChainStageNode;
 import tailspin.language.nodes.iterate.CreateRangeNode;
 import tailspin.language.nodes.iterate.ResultAggregatingNode;
 import tailspin.language.nodes.iterate.StatementTransformNode;
@@ -82,13 +83,13 @@ import tailspin.language.nodes.transform.MatchBlockNode;
 import tailspin.language.nodes.transform.MatchTemplateNode;
 import tailspin.language.nodes.transform.PreconditionNode;
 import tailspin.language.nodes.transform.SendToTemplatesNode;
+import tailspin.language.nodes.transform.SendToTemplatesNode.RemoveValuesNode;
 import tailspin.language.nodes.transform.SinkNode;
-import tailspin.language.nodes.transform.TryNode;
-import tailspin.language.nodes.transform.TryNotNode;
 import tailspin.language.nodes.value.ConsolidateLensResultNode;
 import tailspin.language.nodes.value.ReadContextValueNode;
 import tailspin.language.nodes.value.RejectValue;
 import tailspin.language.nodes.value.SingleValueNode;
+import tailspin.language.nodes.value.SourceArgValue;
 import tailspin.language.nodes.value.TagNode;
 import tailspin.language.nodes.value.TransformLensNode;
 import tailspin.language.nodes.value.TransformResultNode;
@@ -200,13 +201,12 @@ public class NodeFactory {
       case ParseNode(String type, List<?> content, int start, int end)
           when type.equals("templates") -> {
         String name = (String) content.getLast();
-        boolean isAuxiliary = false;
+        enterNewScope(name, sourceCode.createSection(start, end - start));
         if (content.getFirst() instanceof ParseNode p && p.name().equals("auxiliary")) {
-          isAuxiliary = true;
+          currentScope().setAuxiliary();
           content = content.subList(1, content.size());
         }
         String templateType = (String) content.getFirst();
-        enterNewScope(name, sourceCode.createSection(start, end - start));
         int nextPart = content.size() - 2;
         visitTemplatesBody((ParseNode) content.get(nextPart));
         nextPart--;
@@ -225,7 +225,6 @@ public class NodeFactory {
         Templates templates = scope.getTemplates();
         templates.setType(templateType);
         templates.setDefinitionLevel(scopes.size());
-        if (isAuxiliary) templates.setAuxiliary();
         currentScope().registerTemplates(name, templates);
         yield DoNothingNode.create(sourceCode.createSection(start, end - start));
       }
@@ -237,7 +236,7 @@ public class NodeFactory {
         Templates matchTemplates = currentScope().getOrCreateMatcherTemplates();
         StatementNode passThrough =
             EmitNode.create(
-                SendToTemplatesNode.create(
+                SendToTemplatesNode.create(false,
                     ReadContextValueNode.create(-1, currentValueSlot()),
                     scopes.size() - 1,
                     matchTemplates,
@@ -502,6 +501,9 @@ public class NodeFactory {
   private ChainNode getChainNode(int chainSourceEnd, boolean isTailCallEligible, List<?> chain) {
     ChainSlots chainSlots = currentScope().newChainSlots();
     List<TransformNode> stages = new ArrayList<>();
+    int valuesSlot = chainSlots.values();
+    int cvSlot = chainSlots.cv();
+    int resultSlot = chainSlots.result();
     for (int i = 0; i < chain.size(); i++) {
       Object stage = chain.get(i);
       boolean isLast = i == chain.size() - 1;
@@ -510,7 +512,7 @@ public class NodeFactory {
             case ValueNode source -> source; // Special case for lens-transforms
             case ParseNode(String name, Object transform, int start, int end)
                 when name.equals("transform") ->
-                visitTransform(transform, isLast && isTailCallEligible);
+                visitTransform(transform, isLast && isTailCallEligible, valuesSlot);
             case ParseNode(String name, List<?> bounds, int start, int end)
                 when name.equals("range") ->
                 visitRange(bounds, sourceCode.createSection(start, end - start));
@@ -532,12 +534,23 @@ public class NodeFactory {
             default -> throw new IllegalStateException("Unexpected value: " + stage);
           };
       if (stages.isEmpty()) { // after the first
+        TransformNode first = asTransformNode(stageNode);
+        first.setResultSlot(valuesSlot);
+        stages.add(first);
         pushCvSlot(chainSlots.cv());
+      } else {
+        TransformNode next = stageNode instanceof SendToTemplatesNode sendToTemplatesNode
+            ? sendToTemplatesNode
+            : ChainStageNode.create(valuesSlot, cvSlot, asTransformNode(stageNode));
+        next.setResultSlot(resultSlot);
+        stages.add(next);
+        int temp = valuesSlot;
+        valuesSlot = resultSlot;
+        resultSlot = temp;
       }
-      stages.add(asTransformNode(stageNode));
     }
     popCvSlot();
-    return ChainNode.create(chainSlots.values(), chainSlots.cv(), chainSlots.result(), stages);
+    return ChainNode.create(valuesSlot, resultSlot, stages);
   }
 
   private TransformNode asTransformNode(TailspinNode node) {
@@ -564,7 +577,7 @@ public class NodeFactory {
     throw new IllegalStateException("Unknown source node " + node);
   }
 
-  private TransformNode visitTransform(Object transform, boolean isTailCall) {
+  private TransformNode visitTransform(Object transform, boolean isTailCall, int templatesCallSlot) {
     return switch (transform) {
       case ParseNode(String name, ParseNode source, int start, int end)
           when name.equals("source") ->
@@ -580,12 +593,11 @@ public class NodeFactory {
           isTry = true;
           content = content.subList(1, content.size());
         }
-        boolean isAuxiliary = false;
+        enterNewScope(null, sourceCode.createSection(start, end - start));
         if (content.getFirst() instanceof ParseNode p && p.name().equals("auxiliary")) {
-          isAuxiliary = true;
+          currentScope().setAuxiliary();
           content = content.subList(1, content.size());
         }
-        enterNewScope(null, sourceCode.createSection(start, end - start));
         int nextPart = content.size() - 1;
         visitTemplatesBody((ParseNode) content.get(nextPart));
         nextPart--;
@@ -603,25 +615,17 @@ public class NodeFactory {
         Scope scope = exitScope();
         Templates templates = scope.getTemplates();
         templates.setDefinitionLevel(scopes.size());
-        if (isAuxiliary) templates.setAuxiliary();
-        TransformNode tn =
-            SendToTemplatesNode.create(
-                ReadContextValueNode.create(-1, currentValueSlot()),
+        yield SendToTemplatesNode.create(isTry,
+                RemoveValuesNode.create(templatesCallSlot),
                 scopes.size(),
                 templates,
                 INTERNAL_CODE_SOURCE);
-        SourceSection tss = tn.getEncapsulatingSourceSection();
-        if (isTry) {
-          yield TryNode.create(tn, tss);
-        } else {
-          yield TryNotNode.create(tn, tss);
-        }
       }
       case String crosshatch when crosshatch.equals("#") -> {
         Templates matchers = currentScope().getOrCreateMatcherTemplates();
         SendToTemplatesNode call =
-            SendToTemplatesNode.create(
-                ReadContextValueNode.create(-1, currentValueSlot()),
+            SendToTemplatesNode.create(false,
+                RemoveValuesNode.create(templatesCallSlot),
                 scopes.size(),
                 matchers,
                 INTERNAL_CODE_SOURCE);
@@ -638,18 +642,11 @@ public class NodeFactory {
           isTry = true;
           call = l.getLast();
         }
-        TransformNode tn =
-            SendToTemplatesNode.create(
-                ReadContextValueNode.create(-1, currentValueSlot()),
+        yield  SendToTemplatesNode.create(isTry,
+                RemoveValuesNode.create(templatesCallSlot),
                 scopes.size(),
                 currentScope().findTemplates((String) ((ParseNode) call).content()),
                 sourceCode.createSection(start, end - start));
-        SourceSection tss = tn.getEncapsulatingSourceSection();
-        if (isTry) {
-          yield TryNode.create(tn, tss);
-        } else {
-          yield TryNotNode.create(tn, tss);
-        }
       }
       case ParseNode(String type, ParseNode matcher, int start, int end)
           when type.equals("filter") ->
@@ -692,7 +689,7 @@ public class NodeFactory {
         Templates matchTemplates = currentScope().getOrCreateMatcherTemplates();
         StatementNode passThrough =
             EmitNode.create(
-                SendToTemplatesNode.create(
+                SendToTemplatesNode.create(false,
                     ReadContextValueNode.create(-1, currentValueSlot()),
                     scopes.size(),
                     matchTemplates,
@@ -1363,8 +1360,8 @@ public class NodeFactory {
               if (l.size() > 2)
                 throw new IllegalStateException(
                     "Cannot have lens expressions or message sends on call to " + identifier);
-              yield SendToTemplatesNode.create(
-                  VoidValue.create(INTERNAL_CODE_SOURCE),
+              yield SendToTemplatesNode.create(false,
+                  SourceArgValue.create(INTERNAL_CODE_SOURCE),
                   scopes.size(),
                   templates,
                   sourceCode.createSection(start, end - start));

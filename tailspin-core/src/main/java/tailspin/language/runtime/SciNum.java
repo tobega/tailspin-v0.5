@@ -15,7 +15,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public class SciNum implements TruffleObject {
+public class SciNum implements TailspinObject {
 
   public static final int DEFAULT_LARGE_PRECISION = 18;
   private final BigDecimal value;

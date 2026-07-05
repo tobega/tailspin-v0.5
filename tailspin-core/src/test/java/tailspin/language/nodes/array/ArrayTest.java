@@ -12,6 +12,7 @@ import tailspin.language.nodes.TestUtil;
 import tailspin.language.nodes.TransformNode;
 import tailspin.language.nodes.ValueNode;
 import tailspin.language.nodes.iterate.ChainNode;
+import tailspin.language.nodes.iterate.ChainStageNode;
 import tailspin.language.nodes.iterate.CreateRangeNode;
 import tailspin.language.nodes.iterate.ResultAggregatingNode;
 import tailspin.language.nodes.numeric.IntegerLiteral;
@@ -90,10 +91,15 @@ public class ArrayTest {
         IntegerLiteral.create(3L, sourceSection), true,
         IntegerLiteral.create(1L, sourceSection),sourceSection);
     ValueNode zero = IntegerLiteral.create(0L, sourceSection);
-    TransformNode chain = ChainNode.create(chainValuesSlot, chainCvSlot, chainResultSlot,
+    TransformNode stage0 = ResultAggregatingNode.create(range);
+    stage0.setResultSlot(chainValuesSlot);
+    ChainStageNode stage1 = ChainStageNode.create(chainValuesSlot, chainCvSlot,
+        ResultAggregatingNode.create(zero));
+    stage1.setResultSlot(chainResultSlot);
+    TransformNode chain = ChainNode.create(chainValuesSlot, chainResultSlot,
         List.of(
-            ResultAggregatingNode.create(range),
-            ResultAggregatingNode.create(zero)
+            stage0,
+            stage1
         ));
     ValueNode arrayNode = ArrayLiteral.create(buildSlot, List.of(chain), sourceSection);
     TailspinArray array = (TailspinArray) TestUtil.evaluate(arrayNode, fdb.build(), List.of());

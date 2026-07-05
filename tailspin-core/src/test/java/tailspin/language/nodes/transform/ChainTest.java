@@ -9,10 +9,12 @@ import com.oracle.truffle.api.source.SourceSection;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tailspin.language.nodes.TestUtil;
+import tailspin.language.nodes.TransformNode;
 import tailspin.language.nodes.ValueNode;
 import tailspin.language.nodes.array.ArrayLiteral;
 import tailspin.language.nodes.array.ArrayReadNode;
 import tailspin.language.nodes.iterate.ChainNode;
+import tailspin.language.nodes.iterate.ChainStageNode;
 import tailspin.language.nodes.iterate.ResultAggregatingNode;
 import tailspin.language.nodes.numeric.AddNode;
 import tailspin.language.nodes.numeric.IntegerLiteral;
@@ -33,9 +35,13 @@ public class ChainTest {
             IntegerLiteral.create(12, sourceSection),
             ReadContextValueNode.create(-1, cvSlot), false, sourceSection);
     ValueNode source = IntegerLiteral.create(1L, sourceSection);
-    ChainNode chain = ChainNode.create(valuesSlot, cvSlot, resultSlot, List.of(
-        ResultAggregatingNode.create(source), ResultAggregatingNode.create(expr
-        )));
+    TransformNode stage0 = ResultAggregatingNode.create(source);
+    stage0.setResultSlot(valuesSlot);
+    ChainStageNode stage1 = ChainStageNode.create(valuesSlot, cvSlot, ResultAggregatingNode.create(expr));
+    stage1.setResultSlot(resultSlot);
+    ChainNode chain = ChainNode.create(valuesSlot, resultSlot, List.of(
+        stage0, stage1
+    ));
     assertEquals(13L, TestUtil.evaluate(SingleValueNode.create(chain), fdb.build(), List.of()));
   }
 
@@ -51,9 +57,12 @@ public class ChainTest {
     )), sourceSection);
     ValueNode expr = ArrayReadNode.create(false, ReadContextValueNode.create(-1, cvSlot), IntegerLiteral.create(1,
         sourceSection), null, sourceSection);
-    ChainNode chain = ChainNode.create(valuesSlot, cvSlot, resultSlot, List.of(
-        ResultAggregatingNode.create(source), ResultAggregatingNode.create(expr
-        )));
+    TransformNode stage0 = ResultAggregatingNode.create(source);
+    stage0.setResultSlot(valuesSlot);
+    ChainStageNode stage1 = ChainStageNode.create(valuesSlot, cvSlot, ResultAggregatingNode.create(expr));
+    stage1.setResultSlot(resultSlot);
+    ChainNode chain = ChainNode.create(valuesSlot, resultSlot, List.of(
+        stage0, stage1));
     assertEquals(12L, TestUtil.evaluate(SingleValueNode.create(chain), fdb.build(),
         List.of()));
   }

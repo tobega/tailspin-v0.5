@@ -11,7 +11,7 @@ import java.util.Set;
 
 @ValueType
 @ExportLibrary(InteropLibrary.class)
-public class Rational implements TruffleObject, Comparable<Rational> {
+public class Rational implements TailspinObject, Comparable<Rational> {
   private final BigInteger numerator;
   private final BigInteger denominator;
 

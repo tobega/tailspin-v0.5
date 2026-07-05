@@ -79,31 +79,34 @@ public final class ListStream implements TruffleObject {
   }
 
   private void prepend(Object item, Object[] elements) {
-    if (index > 0) {
-      index--;
-      elements[index] = item;
-    } else {
-      if (elements.length == end) elements = grow();
-      int newIndex = elements.length - size();
-      System.arraycopy(elements, index, elements, newIndex, size());
-      end = elements.length;
-      index = newIndex - 1;
-      elements[index] = item;
-    }
+     if (index > 0) {
+       index--;
+       elements[index] = item;
+     } else {
+       elements = makePrependSpace(elements, 1);
+       index--;
+       elements[index] = item;
+     }
+   }
+ 
+  private Object[] makePrependSpace(Object[] elements, int extraNeeded) {
+    if (elements.length < size() + extraNeeded) elements = grow();
+    int newIndex = elements.length - size();
+    System.arraycopy(elements, index, elements, newIndex, size());
+    end = elements.length;
+    index = newIndex;
+    return elements;
   }
 
-  private void prependAll(ListStream values, Object[] elements) {
-    if (index >= values.size()) {
-      index -= values.size();
-      System.arraycopy(values.elements, values.index, elements, index, values.size());
-    } else {
-      if (elements.length < size() + values.size()) elements = grow();
-      int newIndex = elements.length - size();
-      System.arraycopy(elements, index, elements, newIndex, size());
-      end = elements.length;
-      index = newIndex - values.size();
-      System.arraycopy(values.elements, values.index, elements, index, values.size());
-    }
+   private void prependAll(ListStream values, Object[] elements) {
+     if (index >= values.size()) {
+       index -= values.size();
+       System.arraycopy(values.elements, values.index, elements, index, values.size());
+     } else {
+       elements = makePrependSpace(elements, values.size());
+       index -= values.size();
+       System.arraycopy(values.elements, values.index, elements, index, values.size());
+     }
   }
 
   private Object[] grow() {
@@ -148,7 +151,7 @@ public final class ListStream implements TruffleObject {
   }
 
   @ExportMessage
-  public Object toDisplayString(boolean allowSideEffects) {
-    return Arrays.stream(Arrays.copyOfRange(elements, index, end)).map(Objects::toString).collect(Collectors.joining(", "));
+   Object toDisplayString(boolean allowSideEffects) {
+    return Arrays.stream(Arrays.copyOf(elements, end)).map(Objects::toString).collect(Collectors.joining(", "));
   }
 }
