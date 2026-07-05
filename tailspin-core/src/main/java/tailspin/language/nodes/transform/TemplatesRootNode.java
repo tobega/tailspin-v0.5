@@ -55,7 +55,7 @@ public class TemplatesRootNode extends RootNode {
       statement.executeVoid(frame);
     } catch (TailCallException e) {
       StatementNode loopingBody = activateTailRecursionLoop();
-      recycleFrameState(frame, e);
+      createScope.executeVoid(frame);
       loopingBody.executeVoid(frame);
     }
     Object results = frame.getObjectStatic(EMIT_SLOT);
@@ -71,12 +71,6 @@ public class TemplatesRootNode extends RootNode {
       this.statement = insert(new TailRecursiveLoopNode(this.statement, scopeDescriptor));
       return this.statement;
     });
-  }
-
-  private void recycleFrameState(VirtualFrame frame, TailCallException e) {
-    frame.setObjectStatic(CV_SLOT, e.getNextValue());
-    createScope.executeVoid(frame);
-    frame.setObjectStatic(EMIT_SLOT, e.getResultBuilder());
   }
 
   // scopeDescriptor is null for matchers and fake range templates

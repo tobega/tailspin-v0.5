@@ -533,3 +533,37 @@ Improves iteration, list benchmarks are all over the place, could probably impro
 |PascalBenchmark.triangle_tailspin                              |avgt |   5 |    22,288 |±    0,757  |us/op|
 |SelectionSortBenchmark.selection_sort_java                     |avgt |   5 |    48,527 |±    5,756  |us/op|
 |SelectionSortBenchmark.selection_sort_tailspin                 |avgt |   5 |   392,593 |±   33,040  |us/op|
+
+2026-07-05 speed up tail call exception
+|Benchmark                                                      |Mode | Cnt |    Score  |   Error    |Units|
+|---------------------------------------------------------------|-----|-----|-----------|------------|-----|
+|BubblesortBenchmark.sort_java                                  |avgt |   5 |    19,229 |±    0,886  |us/op|
+|BubblesortBenchmark.sort_tailspin_iterate                      |avgt |   5 |    53,614 |±    3,482  |us/op|
+|BubblesortBenchmark.sort_tailspin_iterate_measure              |avgt |   5 |    60,529 |±    3,704  |us/op|
+|BubblesortBenchmark.sort_tailspin_iterate_tagged_long          |avgt |   5 |    56,763 |±    3,113  |us/op|
+|BubblesortBenchmark.sort_tailspin_recurse                      |avgt |   5 |    32,953 |±    2,193  |us/op|
+|BubblesortBenchmark.sort_tailspin_recurse_full_precondition    |avgt |   5 |    46,734 |±    4,475  |us/op|
+|BubblesortBenchmark.sort_tailspin_recurse_non_auxiliary        |avgt |   5 |   116,452 |±    8,285  |us/op|
+|BubblesortBenchmark.sort_tailspin_recurse_simple_precondition  |avgt |   5 |    32,545 |±    1,965  |us/op|
+|FibonacciBenchmark.recursive_java                              |avgt |   5 |    36,428 |±    3,343  |us/op|
+|FibonacciBenchmark.recursive_tailspin_array_long               |avgt |   5 |   555,173 |±   89,238  |us/op|
+|FibonacciBenchmark.recursive_tailspin_bignumber                |avgt |   5 |   854,761 |±   30,071  |us/op|
+|FibonacciBenchmark.recursive_tailspin_measure_long             |avgt |   5 |   445,163 |±   14,628  |us/op|
+|FibonacciBenchmark.recursive_tailspin_rational                 |avgt |   5 |  1656,613 |±   57,225  |us/op|
+|FibonacciBenchmark.recursive_tailspin_raw_long                 |avgt |   5 |    91,376 |±    5,668  |us/op|
+|FibonacciBenchmark.recursive_tailspin_scinum                   |avgt |   5 |  1292,101 |±   45,529  |us/op|
+|FibonacciBenchmark.recursive_tailspin_small_scinum             |avgt |   5 |   631,880 |±   49,148  |us/op|
+|FibonacciBenchmark.recursive_tailspin_structure_measure        |avgt |   5 |  1592,224 |±   28,624  |us/op|
+|HilbertBenchmark.rational_tailspin                             |avgt |   5 |  8843,448 |±  490,174  |us/op|
+|HilbertBenchmark.small_rational_tailspin                       |avgt |   5 |  1527,504 |±   61,914  |us/op|
+|ListBenchmark.list_java                                        |avgt |   5 |    22,375 |±    1,435  |us/op|
+|ListBenchmark.list_tailspin_empty                              |avgt |   5 |  1472,415 |±  195,049  |us/op|
+|ListBenchmark.list_tailspin_optional                           |avgt |   5 |  3574,887 |± 7042,207  |us/op|
+|NBodyBenchmark.nbody_java_big_decimal                          |avgt |   5 | 10926,923 |±  972,154  |us/op|
+|NBodyBenchmark.nbody_java_double                               |avgt |   5 |    14,963 |±    0,275  |us/op|
+|NBodyBenchmark.nbody_tailspin_16digits                         |avgt |   5 | 14228,599 |± 1806,987  |us/op|
+|NBodyBenchmark.nbody_tailspin_6digits                          |avgt |   5 |  3379,101 |±  351,350  |us/op|
+|PascalBenchmark.triangle_java                                  |avgt |   5 |    11,346 |±    0,531  |us/op|
+|PascalBenchmark.triangle_tailspin                              |avgt |   5 |    20,334 |±    0,848  |us/op|
+|SelectionSortBenchmark.selection_sort_java                     |avgt |   5 |    54,617 |±    3,361  |us/op|
+|SelectionSortBenchmark.selection_sort_tailspin                 |avgt |   5 |   361,091 |±    7,774  |us/op|

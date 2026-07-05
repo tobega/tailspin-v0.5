@@ -1,8 +1,5 @@
 package tailspin.language.nodes.transform;
 
-import static tailspin.language.runtime.Templates.CV_SLOT;
-import static tailspin.language.runtime.Templates.EMIT_SLOT;
-
 import com.oracle.truffle.api.Truffle;
 import com.oracle.truffle.api.frame.FrameDescriptor;
 import com.oracle.truffle.api.frame.VirtualFrame;
@@ -42,9 +39,7 @@ public class TailRecursiveLoopNode extends StatementNode {
         body.executeVoid(frame);
         return false;
       } catch (TailCallException e) {
-        frame.setObjectStatic(CV_SLOT, e.getNextValue());
         createScope.executeVoid(frame);
-        frame.setObjectStatic(EMIT_SLOT, e.getResultBuilder());
 
         return true;
       }

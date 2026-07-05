@@ -1,5 +1,7 @@
 package tailspin.language.nodes.transform;
 
+import static tailspin.language.runtime.Templates.CV_SLOT;
+import static tailspin.language.runtime.Templates.EMIT_SLOT;
 import static tailspin.language.runtime.Templates.IN_STREAM_SLOT;
 
 import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
@@ -53,7 +55,7 @@ public abstract class SendToTemplatesNode extends TransformNode {
     DefiningScope scope = getScope.execute(frame, this, contextFrameLevel());
     Object resultBuilder = frame.getObjectStatic(getResultSlot());
     boolean doTailCall = isTailPosition && !frame.getBooleanStatic(IN_STREAM_SLOT);
-    Object result = dispatchNode.executeDispatch(templates, value, scope,
+    Object result = dispatchNode.executeDispatch(frame, templates, value, scope,
         resultBuilder, doTailCall);
     frame.setObjectStatic(getResultSlot(), result);
   }
@@ -67,7 +69,7 @@ public abstract class SendToTemplatesNode extends TransformNode {
     DefiningScope scope = getScope.execute(frame, this, contextFrameLevel());
     scope = createTransaction.execute(scope);
     Object resultBuilder = frame.getObjectStatic(getResultSlot());
-    Object result = dispatchNode.executeDispatch(templates, value, scope,
+    Object result = dispatchNode.executeDispatch(frame, templates, value, scope,
         resultBuilder, false);
     frame.setObjectStatic(getResultSlot(), result);
     commitTransaction.execute(scope);
@@ -83,27 +85,31 @@ public abstract class SendToTemplatesNode extends TransformNode {
       @Cached @Shared DispatchNode dispatchNode) {
     Object resultBuilder = frame.getObjectStatic(getResultSlot());
     boolean doTailCall = isTailPosition && !frame.getBooleanStatic(IN_STREAM_SLOT);
-    Object result = dispatchNode.executeDispatch(templates, value, null, resultBuilder, doTailCall);
+    Object result = dispatchNode.executeDispatch(frame, templates, value, null, resultBuilder, doTailCall);
     frame.setObjectStatic(getResultSlot(), result);
   }
 
   @GenerateInline(value = false)
   public static abstract class DispatchNode extends Node {
-    public abstract Object executeDispatch(Templates templates, Object currentValue, DefiningScope definingScope,
+    public abstract Object executeDispatch(VirtualFrame frame, Templates templates, Object currentValue, DefiningScope definingScope,
         Object resultBuilder, boolean doTailCall);
 
     @Specialization(guards = "doTailCall")
     protected static Object dispatchTail(
+        VirtualFrame frame,
         @SuppressWarnings("unused") Templates templates,
         Object currentValue,
         DefiningScope definingScope,
         Object resultBuilder,
         @SuppressWarnings("unused") boolean doTailCall) {
 
-      throw new TailCallException(currentValue, definingScope, resultBuilder);
+      frame.setObjectStatic(CV_SLOT, currentValue);
+      frame.setObjectStatic(EMIT_SLOT, resultBuilder);
+      throw TailCallException.INSTANCE;
     }
 
     @Specialization(guards = "!doTailCall")    protected static Object dispatchDirectly(
+        @SuppressWarnings("unused") VirtualFrame frame,
         @SuppressWarnings("unused") Templates templates,
         Object currentValue,
         DefiningScope definingScope,
