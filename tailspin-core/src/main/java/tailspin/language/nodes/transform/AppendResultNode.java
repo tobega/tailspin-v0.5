@@ -3,6 +3,7 @@ package tailspin.language.nodes.transform;
 import static com.oracle.truffle.api.CompilerDirectives.castExact;
 
 import com.oracle.truffle.api.dsl.Cached;
+import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
@@ -109,7 +110,7 @@ public abstract class AppendResultNode extends Node {
       }
     }
 
-    @Specialization(guards = "result != null")
+    @Fallback
     @SuppressWarnings("unchecked")
     static void doAppend(VirtualFrame frame, Node node, ListStream previous, Object result) {
       previous.append(result);

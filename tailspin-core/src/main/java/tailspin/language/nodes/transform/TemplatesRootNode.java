@@ -23,7 +23,6 @@ public class TemplatesRootNode extends RootNode {
 
   public static final int DEFINING_SCOPE_ARG = 0;
   private static final int CV_ARG = 1;
-  private static final int RESULT_BUILDER_ARG = 2;
 
   @SuppressWarnings("FieldMayBeFinal")
   @Child
@@ -50,7 +49,6 @@ public class TemplatesRootNode extends RootNode {
   public Object execute(VirtualFrame frame) {
     createScope.executeVoid(frame);
     setCurrentValue.executeVoid(frame);
-    frame.setObjectStatic(EMIT_SLOT, frame.getArguments()[RESULT_BUILDER_ARG]);
     try {
       statement.executeVoid(frame);
     } catch (TailCallException e) {

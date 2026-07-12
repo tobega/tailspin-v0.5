@@ -20,7 +20,7 @@ public abstract class CallDefinedTypeMatcherNode extends MatcherNode {
   @Specialization
   public boolean doDispatch(Object toMatch,
       @Cached DispatchNode dispatchNode) {
-    Object result = dispatchNode.executeDispatch(templates, toMatch, null);
+    Object result = dispatchNode.executeDispatch(templates, toMatch);
     return result == toMatch;
   }
 
@@ -31,14 +31,13 @@ public abstract class CallDefinedTypeMatcherNode extends MatcherNode {
 
   @GenerateInline(value = false)
   public static abstract class DispatchNode extends Node {
-    public abstract Object executeDispatch(TemplatesInstance templates, Object currentValue, Object resultBuilder);
+    public abstract Object executeDispatch(TemplatesInstance templates, Object currentValue);
     @Specialization
     protected static Object dispatchDirectly(
         @SuppressWarnings("unused") TemplatesInstance templates,
         Object currentValue,
-        Object resultBuilder,
         @Cached("create(templates.callTarget())") DirectCallNode directCallNode) {
-      return directCallNode.call(templates.definingScope(), currentValue, resultBuilder);
+      return directCallNode.call(templates.definingScope(), currentValue);
     }
   }
 }

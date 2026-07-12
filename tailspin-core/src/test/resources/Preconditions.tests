@@ -47,17 +47,25 @@ end foo
 ---Try on template call inhibits precondition error
 foo templates
 requires <|=2>
-  3!
+  $!
 end foo
 
 [1 -> try foo] !
 =[]
+---Try on template call allows other stream values to be processed
+foo templates
+requires <|=2>
+  $!
+end foo
+
+[1..3 -> try foo] !
+=[2]
 ---Try on inline template call inhibits precondition error
-[1 -> try templates
+[1..3 -> try templates
           requires <|=2>
-            3!
+            $!
           end] !
-=[]
+=[2]
 ---Failing precondition on nested call is not caught
 foo templates
 requires <|=2>
@@ -101,6 +109,68 @@ end foo
 
 [1 -> try foo] !
 =[]
+---Explicit reject caught by try allows other stream values to be processed
+foo templates
+  $ !
+  $ -> if <|=2> -> !REJECT
+end foo
+
+[1..3 -> try foo] !
+=[1, 3]
+---Explicit reject sink in matchers causes precondition failure
+foo templates
+  $ !
+  $ -> # !
+  when <|=1> do $ -> !REJECT
+end foo
+
+1 -> foo !
+=*TypeError: PreconditionFailed
+---Try on explicit reject in matchers inhibits failure
+foo templates
+  when <|=1> do $ -> !REJECT
+end foo
+
+[1 -> try foo] !
+=[]
+---Explicit reject in matchers caught by try removes previous output
+foo templates
+  $ !
+  $ -> #!
+  when <|=1> do $ -> !REJECT
+end foo
+
+[1 -> try foo] !
+=[]
+---Explicit reject in matchers caught by try allows other stream values to be processed
+foo templates
+  $ !
+  $ -> !#
+  when <|=2> do $ -> !REJECT
+end foo
+
+[1..3 -> try foo] !
+=[1, 3]
+---Explicit reject in matchers-only caught by try removes previous output
+foo templates
+  when <|=1> do
+    $ !
+    $ -> !REJECT
+end foo
+
+[1 -> try foo] !
+=[]
+---Explicit reject in matchers-only caught by try allows other stream values to be processed
+foo templates
+  when <|=2> do
+    $ !
+    $ -> !REJECT
+  otherwise
+    $ !
+end foo
+
+[1..3 -> try foo] !
+=[1, 3]
 ---Explicit reject caught by try removes previous state changes
 foo templates
   @ set 2;

@@ -40,7 +40,6 @@ public class TailRecursiveLoopNode extends StatementNode {
         return false;
       } catch (TailCallException e) {
         createScope.executeVoid(frame);
-
         return true;
       }
     }

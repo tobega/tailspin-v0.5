@@ -84,6 +84,7 @@ import tailspin.language.nodes.transform.PreconditionNode;
 import tailspin.language.nodes.transform.SendToTemplatesNode;
 import tailspin.language.nodes.transform.SinkNode;
 import tailspin.language.nodes.transform.TryNode;
+import tailspin.language.nodes.transform.TryNotNode;
 import tailspin.language.nodes.value.ConsolidateLensResultNode;
 import tailspin.language.nodes.value.ReadContextValueNode;
 import tailspin.language.nodes.value.RejectValue;
@@ -609,11 +610,11 @@ public class NodeFactory {
                 scopes.size(),
                 templates,
                 INTERNAL_CODE_SOURCE);
+        SourceSection tss = tn.getEncapsulatingSourceSection();
         if (isTry) {
-          SourceSection tss = tn.getEncapsulatingSourceSection();
           yield TryNode.create(tn, tss);
         } else {
-          yield tn;
+          yield TryNotNode.create(tn, tss);
         }
       }
       case String crosshatch when crosshatch.equals("#") -> {
@@ -643,11 +644,11 @@ public class NodeFactory {
                 scopes.size(),
                 currentScope().findTemplates((String) ((ParseNode) call).content()),
                 sourceCode.createSection(start, end - start));
+        SourceSection tss = tn.getEncapsulatingSourceSection();
         if (isTry) {
-          SourceSection tss = tn.getEncapsulatingSourceSection();
           yield TryNode.create(tn, tss);
         } else {
-          yield tn;
+          yield TryNotNode.create(tn, tss);
         }
       }
       case ParseNode(String type, ParseNode matcher, int start, int end)

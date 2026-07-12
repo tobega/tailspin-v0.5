@@ -14,6 +14,12 @@ end !
   otherwise $ + 1 -> # !
 end !
 =3
+---recurse on matchers goes depth first
+[[1, [2, 2]], [[3, [3, 4]]]] -> templates
+  when <|[]> do $... -> #!
+  otherwise $!
+end !
+=1, 2, 2, 3, 3, 4
 ---recurse on matchers continuations
 1 -> templates
   @ set [];
@@ -40,30 +46,40 @@ end !
     $ + 1 -> !#
 end !
 =400
----recurse for range does not tail call (we can't prove this other than that it works)
+---recurse for range works
 1 -> templates
   when <|..3> do $+1..4 ->  #!
   otherwise $ !
 end !
 -=4, 4, 4, 4
----recurse for streams does not tail call (we can't prove this other than that it works)
+---recurse for streams works
 1 -> templates
   when <|..3> do [($+1)..4]... ->  #!
   otherwise $ !
 end !
 =4, 4, 4, 4
----recurse for transformed range does not tail call (we can't prove this other than that it works)
+---recurse for transformed range works
 1 -> templates
   when <|..3> do ($+1)..4 -> $ + 1 -> #!
   otherwise $ !
 end !
 =5, 4, 5
----recurse for transformed streams does not tail call (we can't prove this other than that it works)
+---recurse for transformed streams works
 1 -> templates
   when <|..3> do [($+1)..4]... -> $ + 1 -> #!
   otherwise $ !
 end !
 =5, 4, 5
+---tail recurse for range a LOT (stack overflow)
+1 -> templates
+  @ set $;
+  $ -> !#
+  $@!
+  when <|$@..400> do
+    @ set $;
+    ($ + 1)..($ + 3) -> !#
+end !
+-=400
 ---call matchers
 1 -> templates
   $ -> # -> $ + 3 !
@@ -260,3 +276,13 @@ end] !
     $n + $foo !
 end] !
 =[5, 4, 3]
+---call with no values
+[[]... -> templates
+  when <|=2> do $ !
+end] !
+=[]
+---call with empty range
+[2..1 -> templates
+  when <|=2> do $ !
+end] !
+=[]

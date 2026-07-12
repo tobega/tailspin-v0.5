@@ -20,7 +20,7 @@ public class TryNode  extends TransformNode {
     try {
       transformNode.executeTransform(frame);
     } catch (PreconditionFailed pf) {
-      frame.setObjectStatic(getResultSlot(), null);
+      // Ignore
     }
   }
 

@@ -1,7 +1,6 @@
 package tailspin.language.nodes.transform;
 
 import static tailspin.language.runtime.Templates.CV_SLOT;
-import static tailspin.language.runtime.Templates.EMIT_SLOT;
 import static tailspin.language.runtime.Templates.IN_STREAM_SLOT;
 
 import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
@@ -51,13 +50,13 @@ public abstract class SendToTemplatesNode extends TransformNode {
   @Specialization(guards = {"contextFrameLevel() >= 0", "noTransaction"})
   public void doAuxiliaryDispatch(VirtualFrame frame, Object value,
       @Cached(inline = true) @Shared GetDefiningScopeNode getScope,
-      @Cached @Shared DispatchNode dispatchNode) {
+      @Cached @Shared DispatchNode dispatchNode,
+      @Cached @Shared AppendResultNode appendResultNode) {
     DefiningScope scope = getScope.execute(frame, this, contextFrameLevel());
-    Object resultBuilder = frame.getObjectStatic(getResultSlot());
     boolean doTailCall = isTailPosition && !frame.getBooleanStatic(IN_STREAM_SLOT);
     Object result = dispatchNode.executeDispatch(frame, templates, value, scope,
-        resultBuilder, doTailCall);
-    frame.setObjectStatic(getResultSlot(), result);
+        null, doTailCall);
+    appendResultNode.execute(frame, getResultSlot(), result);
   }
 
   @Specialization(guards = {"contextFrameLevel() >= 0", "!noTransaction"})
@@ -65,13 +64,13 @@ public abstract class SendToTemplatesNode extends TransformNode {
       @Cached(inline = true) @Shared GetDefiningScopeNode getScope,
       @Cached @Shared DispatchNode dispatchNode,
       @Cached NewTransactionNode createTransaction,
-      @Cached CommitTransactionNode commitTransaction) {
+      @Cached CommitTransactionNode commitTransaction,
+      @Cached @Shared AppendResultNode appendResultNode) {
     DefiningScope scope = getScope.execute(frame, this, contextFrameLevel());
     scope = createTransaction.execute(scope);
-    Object resultBuilder = frame.getObjectStatic(getResultSlot());
     Object result = dispatchNode.executeDispatch(frame, templates, value, scope,
-        resultBuilder, false);
-    frame.setObjectStatic(getResultSlot(), result);
+        null, false);
+    appendResultNode.execute(frame, getResultSlot(), result);
     commitTransaction.execute(scope);
   }
 
@@ -82,11 +81,11 @@ public abstract class SendToTemplatesNode extends TransformNode {
 
   @Specialization(guards = "contextFrameLevel() < 0")
   public void doFree(@SuppressWarnings("unused") VirtualFrame frame, Object value,
-      @Cached @Shared DispatchNode dispatchNode) {
-    Object resultBuilder = frame.getObjectStatic(getResultSlot());
+      @Cached @Shared DispatchNode dispatchNode,
+      @Cached @Shared AppendResultNode appendResultNode) {
     boolean doTailCall = isTailPosition && !frame.getBooleanStatic(IN_STREAM_SLOT);
-    Object result = dispatchNode.executeDispatch(frame, templates, value, null, resultBuilder, doTailCall);
-    frame.setObjectStatic(getResultSlot(), result);
+    Object result = dispatchNode.executeDispatch(frame, templates, value, null, null, doTailCall);
+    appendResultNode.execute(frame, getResultSlot(), result);
   }
 
   @GenerateInline(value = false)
@@ -104,7 +103,6 @@ public abstract class SendToTemplatesNode extends TransformNode {
         @SuppressWarnings("unused") boolean doTailCall) {
 
       frame.setObjectStatic(CV_SLOT, currentValue);
-      frame.setObjectStatic(EMIT_SLOT, resultBuilder);
       throw TailCallException.INSTANCE;
     }
 
@@ -116,7 +114,7 @@ public abstract class SendToTemplatesNode extends TransformNode {
         Object resultBuilder,
         @SuppressWarnings("unused") boolean doTailCall,
         @Cached("create(templates.getCallTarget())") DirectCallNode directCallNode) {
-      return directCallNode.call(definingScope, currentValue, resultBuilder);
+      return directCallNode.call(definingScope, currentValue);
     }
   }
 

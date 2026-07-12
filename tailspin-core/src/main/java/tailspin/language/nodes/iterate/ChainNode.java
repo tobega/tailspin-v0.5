@@ -2,7 +2,6 @@ package tailspin.language.nodes.iterate;
 
 import static tailspin.language.TailspinLanguage.INTERNAL_CODE_SOURCE;
 
-import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
@@ -10,7 +9,6 @@ import com.oracle.truffle.api.source.SourceSection;
 import java.util.List;
 import tailspin.language.PreconditionFailed;
 import tailspin.language.RejectSinkReached;
-import tailspin.language.TypeError;
 import tailspin.language.nodes.TransformNode;
 
 public abstract class ChainNode extends TransformNode {
@@ -49,9 +47,6 @@ public abstract class ChainNode extends TransformNode {
       for (int i = 0; i < stages.length; i++) {
         stages[i].executeTransform(frame);
       }
-    } catch (PreconditionFailed pf) {
-      CompilerDirectives.transferToInterpreterAndInvalidate();
-      throw new TypeError(pf.getMessage(), pf.getLocation());
     } catch (RejectSinkReached rsr) {
       throw new PreconditionFailed(rsr.getMessage(), rsr.getLocation());
     }

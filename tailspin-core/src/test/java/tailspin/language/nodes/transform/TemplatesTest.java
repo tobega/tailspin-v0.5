@@ -45,7 +45,7 @@ public class TemplatesTest {
             sourceSection),
         sourceSection);
     @SuppressWarnings("unchecked")
-    ListStream stream = (ListStream) callTarget.call(null, 3L, null);
+    ListStream stream = (ListStream) callTarget.call(null, 3L);
     assertEquals(8L, stream.next());
     assertEquals(10L, stream.next());
     assertFalse(stream.hasNext());
@@ -72,8 +72,8 @@ public class TemplatesTest {
 
     CallTarget callTarget = TemplatesRootNode.create(fdb.build(), createScopeFdb().build(), matchStatement,
         sourceSection);
-    assertEquals(0L, callTarget.call(null, 3L, null));
+    assertEquals(0L, callTarget.call(null, 3L));
 
-    assertEquals(5L, callTarget.call(null, 5L, null));
+    assertEquals(5L, callTarget.call(null, 5L));
   }
 }
