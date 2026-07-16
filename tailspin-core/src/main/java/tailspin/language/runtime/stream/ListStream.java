@@ -62,6 +62,9 @@ public final class ListStream implements TruffleObject {
   }
 
   public void prepend(Object item) {
+    if (item == null) {
+      return;
+    }
     if (item instanceof ListStream stream) {
       prependAll(stream, elements);
     } else {

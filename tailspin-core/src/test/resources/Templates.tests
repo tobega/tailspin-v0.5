@@ -286,3 +286,13 @@ end] !
   when <|=2> do $ !
 end] !
 =[]
+---matcher tail call with no values
+[2 -> templates
+  when <|=2> do []... -> # !
+end] !
+=[]
+---matcher tail call with empty range
+[2 -> templates
+  when <|=2> do 2..1 -> # !
+end] !
+=[]
