@@ -3,9 +3,11 @@ package tailspin.language.nodes.processor;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.dsl.NodeChild;
 import com.oracle.truffle.api.dsl.Specialization;
+import com.oracle.truffle.api.interop.ArityException;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
+import com.oracle.truffle.api.interop.UnsupportedTypeException;
 import com.oracle.truffle.api.library.CachedLibrary;
 import com.oracle.truffle.api.source.SourceSection;
 import tailspin.language.TypeError;
@@ -35,14 +37,13 @@ public abstract class MessageNode extends ValueNode {
 
 
   @Specialization(guards = {
-      "processorInteropLibrary.hasMembers(processor)",
-      "processorInteropLibrary.isMemberReadable(processor, message)"
+      "processorInteropLibrary.isMemberInvocable(processor, message)"
   }, limit = "3")
-  protected Object doProcessor(Object processor,
+  protected Object doInteropInvoke(Object processor,
       @CachedLibrary("processor") InteropLibrary processorInteropLibrary) {
     try {
-      return processorInteropLibrary.readMember(processor, message);
-    } catch (UnsupportedMessageException | UnknownIdentifierException e) {
+      return processorInteropLibrary.invokeMember(processor, message);
+    } catch (UnsupportedMessageException | UnknownIdentifierException | ArityException | UnsupportedTypeException e) {
       throw new RuntimeException(e);
     }
   }
@@ -55,9 +56,9 @@ public abstract class MessageNode extends ValueNode {
         case "start" -> 0L;
         case "end" -> processorInteropLibrary.getArraySize(array) - 1L;
         case "length" -> processorInteropLibrary.getArraySize(array);
-        default -> processorInteropLibrary.readMember(array, message);
+        default -> processorInteropLibrary.invokeMember(array, message);
       };
-    } catch (UnsupportedMessageException | UnknownIdentifierException e) {
+    } catch (UnsupportedMessageException | UnknownIdentifierException | ArityException | UnsupportedTypeException e) {
       throw new RuntimeException(e);
     }
   }

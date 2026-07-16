@@ -12,7 +12,7 @@ public class StringInputTest {
   void helloYou() {
     try (Context truffleContext = Context.newBuilder().allowPolyglotAccess(PolyglotAccess.ALL).build()) {
       truffleContext.getPolyglotBindings().putMember("input", "you");
-      assertEquals("Hello you!", truffleContext.eval("tt", "'Hello $BINDINGS::input;!' !").asString());
+      assertEquals("Hello you!", truffleContext.eval("tt", "'Hello $BINDINGS(input:);!' !").asString());
     }
   }
 }

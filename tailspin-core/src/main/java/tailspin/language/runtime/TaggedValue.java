@@ -2,7 +2,6 @@ package tailspin.language.runtime;
 
 import com.oracle.truffle.api.CompilerDirectives.ValueType;
 import com.oracle.truffle.api.interop.InteropLibrary;
-import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.library.ExportLibrary;
 import com.oracle.truffle.api.library.ExportMessage;
@@ -24,12 +23,12 @@ public record TaggedValue(VocabularyType type, Object value) implements Tailspin
   static final Set<String> supportedMessages = Set.of("raw");
 
   @ExportMessage
-  public boolean isMemberReadable(String member) {
+  public boolean isMemberInvocable(String member) {
     return supportedMessages.contains(member);
   }
 
   @ExportMessage
-  public Object readMember(String member) throws UnknownIdentifierException {
+  public Object invokeMember(String member, Object... args) throws UnknownIdentifierException {
     return switch(member) {
       case "raw" -> value();
       default -> throw UnknownIdentifierException.create(member);

@@ -68,7 +68,11 @@ public abstract class ArrayReadNode extends ValueNode {
     return result;
   }
 
-  @Specialization(guards = "interop.hasArrayElements(array)", limit = "3")
+  boolean isForeign(Object array) {
+    return !(array instanceof ListStream) && !(array instanceof TailspinArray);
+  }
+
+  @Specialization(guards = {"isForeign(array)", "interop.hasArrayElements(array)"}, limit = "3")
   protected Object doInteropRead(VirtualFrame frame, Object array,
       @Cached(parameters = "noFail") DoInteropArrayReadNode arrayReadNode,
       @CachedLibrary("array") InteropLibrary interop) {
@@ -78,7 +82,7 @@ public abstract class ArrayReadNode extends ValueNode {
     return result;
   }
 
-  @Specialization
+  @Specialization(guards = "isForeign(notArray)")
   protected Object doIllegal(VirtualFrame ignored, Object notArray) {
     CompilerDirectives.transferToInterpreterAndInvalidate();
     throw new TypeError("Cannot read " + notArray + " by array lens", this);

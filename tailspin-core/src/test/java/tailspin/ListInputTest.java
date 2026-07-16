@@ -18,7 +18,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L));
       assertEquals(
-          "4, 6, 7", truffleContext.eval("tt", "$BINDINGS::input ... -> $ + 1 !").toString());
+          "4, 6, 7", truffleContext.eval("tt", "$BINDINGS(input:) ... -> $ + 1 !").toString());
     }
   }
 
@@ -31,7 +31,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L).iterator());
       assertEquals(
-          "4, 6, 7", truffleContext.eval("tt", "$BINDINGS::input -> $ + 1 !").toString());
+          "4, 6, 7", truffleContext.eval("tt", "$BINDINGS(input:) -> $ + 1 !").toString());
     }
   }
 
@@ -44,7 +44,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L));
       assertEquals(
-          5L, truffleContext.eval("tt", "$BINDINGS::input -> $(1) !").asLong());
+          5L, truffleContext.eval("tt", "$BINDINGS(input:) -> $(1) !").asLong());
     }
   }
 
@@ -57,7 +57,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L));
       assertEquals(
-          3L, truffleContext.eval("tt", "$BINDINGS::input -> $(1\\) !").asLong());
+          3L, truffleContext.eval("tt", "$BINDINGS(input:) -> $(1\\) !").asLong());
     }
   }
 
@@ -70,7 +70,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L));
       assertEquals(
-          6L, truffleContext.eval("tt", "$BINDINGS::input -> $(\\1) !").asLong());
+          6L, truffleContext.eval("tt", "$BINDINGS(input:) -> $(\\1) !").asLong());
     }
   }
 
@@ -83,7 +83,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L, 8L));
       assertEquals(
-          "[8, 3]", truffleContext.eval("tt", "$BINDINGS::input -> $([3,0]) !").toString());
+          "[8, 3]", truffleContext.eval("tt", "$BINDINGS(input:) -> $([3,0]) !").toString());
     }
   }
 
@@ -96,7 +96,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 2L));
       assertEquals(
-          "[8, 3]", truffleContext.eval("tt", " [1, 3, 8, 9] -> $($BINDINGS::input) !").toString());
+          "[8, 3]", truffleContext.eval("tt", " [1, 3, 8, 9] -> $($BINDINGS(input:)) !").toString());
     }
   }
 
@@ -110,7 +110,7 @@ public class ListInputTest {
       truffleContext.getPolyglotBindings().putMember("input", List.of(0L, 1L, 3L, 8L));
       truffleContext.getPolyglotBindings().putMember("select", List.of(3L, 2L));
       assertEquals(
-          "[8, 3]", truffleContext.eval("tt", " $BINDINGS::input -> $($BINDINGS::select) !").toString());
+          "[8, 3]", truffleContext.eval("tt", " $BINDINGS(input:) -> $($BINDINGS(select:)) !").toString());
     }
   }
 
@@ -123,7 +123,7 @@ public class ListInputTest {
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L, 8L));
       assertEquals(
-          "[5, 6]", truffleContext.eval("tt", "$BINDINGS::input -> $(1..2) !").toString());
+          "[5, 6]", truffleContext.eval("tt", "$BINDINGS(input:) -> $(1..2) !").toString());
     }
   }
 
@@ -137,7 +137,7 @@ public class ListInputTest {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L, 8L));
       assertEquals(
           "[3, 5, 6, 8]", truffleContext.eval("tt", """
-          $BINDINGS::input -> [$...]!
+          $BINDINGS(input:) -> [$...]!
           """).toString());
     }
   }
@@ -152,7 +152,7 @@ public class ListInputTest {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L));
       assertEquals(
           "[3, 5, 3, 5]", truffleContext.eval("tt", """
-          [1, 2] -> $(..; -> $BINDINGS::input ...) !
+          [1, 2] -> $(..; -> $BINDINGS(input:) ...) !
           """).toString());
     }
   }

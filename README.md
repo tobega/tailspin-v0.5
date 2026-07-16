@@ -85,7 +85,7 @@ If you want to be more scrappy, it will be either a long, a TruffleString or one
 You may need to add `--add-opens=org.graalvm.truffle/com.oracle.truffle.polyglot=ALL-UNNAMED` on the command-line
 
 When you create the Context, you can open up access to the polyglot bindings (and more).
-Then you can add values to the polyglot bindings where `my_value` will be made accessible as `$BINDINGS::my_value` in Tailspin code.
+Then you can add values to the polyglot bindings where `my_value` will be made accessible as `$BINDINGS(my_value:)` in Tailspin code.
 
 Example:
 ```java
@@ -96,7 +96,7 @@ public class HelloYou {
   public static void main(String[] args) {
     try (Context truffleContext = Context.newBuilder().allowPolyglotAccess(PolyglotAccess.ALL).build()) {
       truffleContext.getPolyglotBindings().putMember("input", "you");
-      System.out.println(truffleContext.eval("tt", "'Hello $BINDINGS::input;!' !"));
+      System.out.println(truffleContext.eval("tt", "'Hello $BINDINGS(input:);!' !"));
     }
   }
 }
@@ -119,7 +119,28 @@ public class ListInput {
             .allowHostAccess(HostAccess.ALL)
             .build()) {
       truffleContext.getPolyglotBindings().putMember("input", List.of(3L, 5L, 6L));
-      System.out.println(truffleContext.eval("tt", "$BINDINGS::input ... -> $ + 1 !"));
+      System.out.println(truffleContext.eval("tt", "$BINDINGS(input:) ... -> $ + 1 !"));
+    }
+  }
+}
+```
+
+Maps work for keyed member access.
+```java
+import java.util.Map;
+import org.graalvm.polyglot.Context;
+import org.graalvm.polyglot.HostAccess;
+import org.graalvm.polyglot.PolyglotAccess;
+
+public class MapInput {
+  public static void main() {
+    try (Context truffleContext =
+        Context.newBuilder()
+            .allowPolyglotAccess(PolyglotAccess.ALL)
+            .allowHostAccess(HostAccess.ALL)
+            .build()) {
+      truffleContext.getPolyglotBindings().putMember("input", Map.of("value", 5L));
+      System.out.println(truffleContext.eval("tt", "$BINDINGS(input:; value:) -> $ + 1 !"));
     }
   }
 }

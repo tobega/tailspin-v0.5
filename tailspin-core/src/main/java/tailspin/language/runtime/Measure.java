@@ -30,12 +30,12 @@ public record Measure(Object value, TruffleString unit) implements TailspinObjec
   static final Set<String> supportedMessages = Set.of("raw");
 
   @ExportMessage
-  public boolean isMemberReadable(String member) {
+  public boolean isMemberInvocable(String member) {
     return supportedMessages.contains(member);
   }
 
   @ExportMessage
-  public Object readMember(String member) throws UnknownIdentifierException {
+  public Object invokeMember(String member, Object... args) throws UnknownIdentifierException {
     return switch(member) {
       case "raw" -> value();
       default -> throw UnknownIdentifierException.create(member);

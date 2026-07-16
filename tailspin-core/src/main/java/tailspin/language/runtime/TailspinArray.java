@@ -2,7 +2,6 @@ package tailspin.language.runtime;
 
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.InvalidArrayIndexException;
-import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.ExportLibrary;
@@ -136,12 +135,12 @@ public class TailspinArray implements TailspinObject {
   static final Set<String> supportedMessages = Set.of("start", "end", "length");
 
   @ExportMessage
-  public boolean isMemberReadable(String member) {
+  public boolean isMemberInvocable(String member) {
     return supportedMessages.contains(member);
   }
 
   @ExportMessage
-  public Object readMember(String member) throws UnknownIdentifierException {
+  public Object invokeMember(String member, Object... args) throws UnknownIdentifierException {
     return switch(member) {
       case "start" -> start();
       case "end" -> end();
