@@ -31,8 +31,12 @@
 - Multipliers for array contant and composers come before instead of after, so `?<=2>`, not `<=2>?`
 
 ### Matchers
-- In structure matchers, just a key is sufficient to denote existence (no `<>` needed), so `when <{name:}>` instead of `when <{name: <>}>`
-- Also the first (or only) option must start with a `|`, e.g. `when <|=5>`, mainly because `when <=5>` makes a confusing arrow-like symbol accidentally
+- The first (or only) option must start with a `|`, e.g. `when <|=5>`, mainly because `when <=5>` makes a confusing arrow-like symbol accidentally
+- In structure matchers:
+  - just a key is sufficient to denote existence (no `<>` needed), so `when <|{name:}>` instead of `when <|{name: <>}>`
+  - Fields can be marked optional by a question mark, so `<|{?age: <|..5>}>` is true either when there is no age field or it is less than or equal to 5.
+  - Fields can be marked as explicitly disallowed (WIP). Maybe `<|{~name: }>`
+  - Type bounds go one step more general: no fields -> any type, field existence or optionality -> structure type, field test -> field existence
 
 ### Miscellaneous
 - Line comments will start with `--` instead of `//` because it just looks lighter and cleaner

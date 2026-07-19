@@ -2,6 +2,7 @@ package tailspin.language.nodes.matchers;
 
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.GenerateInline;
+import com.oracle.truffle.api.dsl.Idempotent;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.library.CachedLibrary;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
@@ -25,12 +26,17 @@ public abstract class StructureTypeMatcherNode extends MatcherNode {
     this.optionalKeys = optionalKeys;
   }
 
-  @Specialization(guards = "requiredKeys.length == 0")
+  @Idempotent
+  boolean hasKeyRestrictions() {
+    return requiredKeys.length > 0 || !allowExtraFields;
+  }
+
+  @Specialization(guards = "!hasKeyRestrictions()")
   protected boolean isAnyStructure(Structure ignored) {
     return true;
   }
 
-  @Specialization(guards = "requiredKeys.length > 0")
+  @Specialization(guards = "hasKeyRestrictions()")
   @ExplodeLoop
   protected boolean isStructure(Structure target,
       @CachedLibrary(limit = "2") DynamicObjectLibrary dynamicObjectLibrary) {

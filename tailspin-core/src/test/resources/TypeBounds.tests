@@ -70,3 +70,39 @@ end !
 ---string type match of number is ok
 [1 -> if <|''>] !
 =[]
+---structure-only match of number is ok
+[1 -> if <|{}>] !
+=[]
+---structure with required field match of number is error
+[1 -> if <|{name:}>] !
+=*TypeError
+---structure with required field match of number within type bound is ok
+[1 -> if ´|..|{}´<|{name:}>] !
+=[]
+---structure explicitly empty match of number is error
+[1 -> if <|{VOID}>] !
+=*TypeError
+---structure field match of number is error
+[1 -> if <|{name: <|='John'>}>] !
+=*TypeError
+---structure field match of number within type bound is ok
+[1 -> if ´|..|{}´<|{name: <|='John'>}>] !
+=[]
+---structure field match of structure without the field is error
+[{make: 'Mazda'} -> if <|{name: <|='John'>}>] !
+=*TypeError
+---structure field match of structure without the field within type bound is ok
+[{make: 'Mazda'} -> if ´|{}´<|{name: <|='John'>}>] !
+=[]
+---structure optional field match of structure without the field is ok
+[{make: 'Mazda'} -> if <|{?name: <|='John'>}>] !
+=[{ make: 'Mazda' }]
+---structure optional field match with no extra fields of structure without the field is ok
+[{make: 'Mazda'} -> if <|{?name: <|='John'> VOID}>] !
+=[]
+---structure explicitly empty match of empty structure works
+[{} -> if <|{VOID}>] !
+=[{}]
+---structure explicitly empty match of structure with field is ok
+[{make: 'Mazda'} -> if <|{VOID}>] !
+=[]

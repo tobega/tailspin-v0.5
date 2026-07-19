@@ -921,6 +921,7 @@ public class NodeFactory {
         List<MatcherNode> conditionNodes = new ArrayList<>();
         List<VocabularyType> requiredKeys = new ArrayList<>();
         List<VocabularyType> optionalKeys = new ArrayList<>();
+        List<VocabularyType> typeBoundKeys = new ArrayList<>();
         for (Object condition : conditions) {
           switch (condition) {
             case ParseNode(String ignored, String key, int start, int end) ->
@@ -939,6 +940,7 @@ public class NodeFactory {
                 requiredKeys.add(type);
               }
               if (km.size() > 1) {
+                if (!isOptional) typeBoundKeys.add(type);
                 MatcherNode matcher =
                     visitAlternativeMembranes(type, true, ((ParseNode) km.getLast()).content());
                 conditionNodes.addLast(
@@ -948,12 +950,24 @@ public class NodeFactory {
             default -> throw new IllegalStateException("Unexpected value: " + condition);
           }
         }
+        MatcherNode matcher = StructureTypeMatcherNode.create(
+            requiredKeys.toArray(VocabularyType[]::new),
+            allowExtraFields,
+            optionalKeys.toArray(VocabularyType[]::new),
+            sourceSection);
+        if (!isTypeChecked && (!allowExtraFields || requiredKeys.size() > 0)) {
+          matcher = TypeCheckedMatcherNode.create(
+              StructureTypeMatcherNode.create(
+                  typeBoundKeys.toArray(VocabularyType[]::new),
+                  true,
+                  new VocabularyType[0],
+                  sourceSection
+              ),
+              matcher,
+              sourceSection);
+        }
         conditionNodes.addFirst(
-            StructureTypeMatcherNode.create(
-                requiredKeys.toArray(VocabularyType[]::new),
-                allowExtraFields,
-                optionalKeys.toArray(VocabularyType[]::new),
-                sourceSection));
+            matcher);
         yield conditionNodes;
       }
       case "ID" -> {
