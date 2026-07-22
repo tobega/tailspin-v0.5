@@ -30,6 +30,7 @@ import tailspin.language.runtime.SmallSciNum;
 import tailspin.language.runtime.Structure;
 import tailspin.language.runtime.TaggedValue;
 import tailspin.language.runtime.TailspinArray;
+import tailspin.language.runtime.TailspinStrings;
 import tailspin.language.runtime.VocabularyType;
 
 @NodeChild(value = "dummy", type = ValueNode.class)
@@ -155,6 +156,30 @@ public abstract class EqualityMatcherNode extends MatcherNode {
     protected boolean doString(TruffleString left, TruffleString right) {
       // Note: this requires same encoding to work
       return left.equals(right);
+    }
+
+    @Specialization
+    protected boolean doJavaStringString(String left, TruffleString right,
+        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+      TruffleString ts = TailspinStrings.fromJavaString(left, fromJavaStringNode);
+      // Note: this requires same encoding to work
+      return ts.equals(right);
+    }
+
+    @Specialization
+    protected boolean doStringJavaString(TruffleString left, String right,
+        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+      TruffleString ts = TailspinStrings.fromJavaString(right, fromJavaStringNode);
+      // Note: this requires same encoding to work
+      return left.equals(ts);
+    }
+
+    @Specialization
+    protected boolean doJavaStringJavaString(String left, String right,
+        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+      TruffleString tsLeft = TailspinStrings.fromJavaString(left, fromJavaStringNode);
+      TruffleString tsRight = TailspinStrings.fromJavaString(right, fromJavaStringNode);
+      return tsLeft.equals(tsRight);
     }
 
     @Specialization
