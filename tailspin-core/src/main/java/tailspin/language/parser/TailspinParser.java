@@ -21,7 +21,7 @@ public class TailspinParser {
       """
      program rule (?<|ignorable-text>) <|statements>
 
-     statement rule <|definition|set-state|templates|type-def|terminated-chain> (?<|ignorable-text>)
+     statement rule <|definition|set-state|named-templates|type-def|terminated-chain> (?<|ignorable-text>)
      block rule <|do-nothing|statements>
      statements rule +<|statement>
      comment rule (<|'--.*(\\R|\\z)'>)
@@ -33,14 +33,15 @@ public class TailspinParser {
 
      terminated-chain rule <|value-chain> <|emit|sink|accumulator-state>
      emit rule (?<|ignorable-text> <|='!'>)
-     sink rule (?<|ignorable-text> <|='->'> ?<|ignorable-text> <|='!'> ?<|ignorable-text>) <|='VOID'|='REJECT'|='#'|templates-call>
+     sink rule (?<|ignorable-text> <|='->'> ?<|ignorable-text> <|='!'> ?<|ignorable-text>) <|='VOID'|='REJECT'|='#'|inline-templates-call|templates-call>
      accumulator-state rule (?<|ignorable-text> <|='->'> ?<|ignorable-text>) <|set-state>
 
      value-chain rule <|range|source> *<|transform|stream>
 
      simple-value rule <|non-numeric|numeric-literal|parenthesized-expression>
      non-numeric rule <|structure-literal|string-literal|array-literal>
-     source rule <|type-cast|numericish|non-numeric>
+     source rule <|inline-source-templates|type-cast|numericish|non-numeric>
+     inline-source-templates rule (<|='$'> ?<|ignorable-text>) <|templates-definition|named-templates> (?<|ignorable-text>)
      reference rule <|='$'> ?<|='@'> ?<|ID> ?<|lens-expression> ?<|message-send>
      parenthesized-expression rule (<|='('> ?<|ignorable-text>) <|numericish> (?<|ignorable-text> <|=')'>) ?<|='"1"'|unit>
      range rule <|term> ?<|='~'> <|='..'> ?<|='~'> (?<|ignorable-text>) <|term> ?<|stride> (?<|ignorable-text>)
@@ -76,8 +77,9 @@ public class TailspinParser {
      transform rule (<|='->'> ?<|ignorable-text>) <|range|source|inline-templates-call|='#'|filter|templates-call> (?<|ignorable-text>)
      try rule <|='try'> (<|ignorable-text>)
      templates-call rule ?<|try> <|ID>
-     inline-templates-call rule ?<|try> ?<|auxiliary> (<|='templates'> <|ignorable-text>) ?<|precondition> <|templates-body>  (<|='end'> ?<|ignorable-text>)
-     templates rule (name is <|ID>; <|ignorable-text>) ?<|auxiliary> <|='templates'|='source'|='sink'> (<|ignorable-text>) ?<|precondition> <|templates-body>  (<|='end'> <|ignorable-text>) <|=$name>
+     inline-templates-call rule ?<|try> <|templates-definition|named-templates> (?<|ignorable-text>)
+     templates-definition rule ?<|auxiliary> <|='templates'|='source'|='sink'> (<|ignorable-text>) ?<|precondition> <|templates-body>  (<|='end'> ?<|ignorable-text>)
+     named-templates rule (name is <|ID>; <|ignorable-text>) <|templates-definition> <|=$name>
      auxiliary rule <|='auxiliary'> (<|ignorable-text>)
      filter rule (<|='if'> ?<|ignorable-text>) <|matcher>
      stream rule <|='...'> (?<|ignorable-text>)

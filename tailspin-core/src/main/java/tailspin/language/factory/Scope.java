@@ -20,6 +20,7 @@ import tailspin.language.nodes.transform.TemplatesRootNode.TemplatesType;
 import tailspin.language.runtime.Reference;
 import tailspin.language.runtime.Reference.Slot;
 import tailspin.language.runtime.Templates;
+import tailspin.language.runtime.Templates.Type;
 import tailspin.language.runtime.VocabularyType;
 
 public class Scope {
@@ -69,6 +70,7 @@ public class Scope {
   public Templates getOrCreateMatcherTemplates() {
     if (matcherTemplates == null) {
       matcherTemplates = new Templates();
+      matcherTemplates.setType(Type.matchers);
     }
     return matcherTemplates;
   }
@@ -159,10 +161,10 @@ public class Scope {
       case Slot slot -> {
         return slot.atLevel(level);
       }
-      case Templates templates when templates.getType().equals("source") -> {
+      case Templates templates when templates.getType().equals(Templates.Type.source) -> {
         return templates;
       }
-      default -> throw new IllegalStateException("May not use " + identifier + " as a source");
+      default -> throw new AssertionError("Parse failed: May not use " + identifier + " as a source");
     }
   }
 

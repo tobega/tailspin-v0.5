@@ -13,6 +13,14 @@ public class Templates {
   public static final int EMIT_SLOT = 4;
   public static final int LENS_CONTEXT_SLOT = 5;
 
+  public enum Type {
+    templates,
+    source,
+    sink,
+    matchers,
+    type_def
+  }
+
   public static FrameDescriptor.Builder createBasicFdb() {
     FrameDescriptor.Builder fdb = FrameDescriptor.newBuilder();
     assertSlot(SCOPE_SLOT, fdb.addSlot(FrameSlotKind.Static, null, null));
@@ -45,7 +53,7 @@ public class Templates {
   @CompilationFinal
   private int definitionLevel = -100;
 
-  private String type;
+  private Type type;
 
   public CallTarget getCallTarget() {
     return callTarget;
@@ -79,11 +87,11 @@ public class Templates {
     return definitionLevel;
   }
 
-  public void setType(String templateType) {
+  public void setType(Type templateType) {
     type = templateType;
   }
 
-  public String getType() {
+  public Type getType() {
     return type;
   }
 }

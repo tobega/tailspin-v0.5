@@ -140,6 +140,27 @@ end val
 
 $val !
 =5
+---named source called as templates is error
+val source
+  5 !
+end val
+
+7 -> val !
+=*java.lang.AssertionError: Parse failed
+---named templates called as source is error
+val templates
+  5 !
+end val
+
+$val !
+=*java.lang.AssertionError: Parse failed
+---named source called as sink is error
+val source
+  VOID
+end val
+
+7 -> ! val
+=*java.lang.AssertionError: Parse failed
 ---range matcher bounded by defined value
 3 -> templates
   upper is 4;
@@ -174,6 +195,35 @@ end foo
 
 3 -> foo !
 =4
+---sink call on regular templates is error
+foo templates
+  bar templates
+    @foo set $ + 1;
+  end bar
+  $ -> ! bar
+  $@ !
+end foo
+
+3 -> foo !
+=*java.lang.AssertionError: Parse failed
+---sink call on source templates is error
+foo templates
+  bar source
+    @foo set $ + 1;
+  end bar
+  $ -> ! bar
+  $@ !
+end foo
+
+3 -> foo !
+=*java.lang.AssertionError: Parse failed
+---named sink called as source is error
+hole sink
+  VOID
+end hole
+
+$hole !
+=*java.lang.AssertionError: Parse failed
 ---access defined templates needing scope from matcher
 bar templates
   @ set 1;
@@ -296,3 +346,74 @@ end] !
   when <|=2> do 2..1 -> # !
 end] !
 =[]
+---named inline templates
+2 -> foo templates
+  @ set $;
+  $ -> templates
+    @foo set $@foo + $;
+  end -> !VOID
+  $@ !
+end foo !
+=4
+---sink inline templates
+2 -> foo templates
+  @ set $;
+  $ -> ! sink
+    @foo set $@foo + $;
+  end
+  $@ !
+end foo !
+=4
+---source inline templates in chain
+2 -> $ source
+  5 !
+end !
+=5
+---source inline templates as source
+$ source
+  5 !
+end -> $ + 1 !
+=6
+---sink inline templates without bang is error
+2 -> foo templates
+  @ set $;
+  $ -> sink
+    @foo set $@foo + $;
+  end
+  $@ !
+end foo !
+=*java.lang.AssertionError: Parse failed
+---source inline templates without dollar is error
+2 -> source
+  5 !
+end !
+=*java.lang.AssertionError: Parse failed
+---sink inline templates with dollar is error
+2 -> foo templates
+  @ set $;
+  $ -> $ sink
+    @foo set $@foo + $;
+  end
+  $@ !
+end foo !
+=*java.lang.AssertionError: Parse failed
+---source inline templates with bang is error
+2 -> ! source
+  5 !
+end !
+=*java.lang.AssertionError: Parse failed
+---inline templates with bang is error
+2 -> ! templates
+  5 !
+end !
+=*java.lang.AssertionError: Parse failed
+---inline templates in chain with dollar is error
+2 -> $ templates
+  5 !
+end !
+=*java.lang.AssertionError: Parse failed
+---inline templates as source with dollar is error
+$ templates
+  5 !
+end !
+=*java.lang.AssertionError: Parse failed

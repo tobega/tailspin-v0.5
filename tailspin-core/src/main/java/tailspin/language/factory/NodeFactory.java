@@ -102,6 +102,7 @@ import tailspin.language.runtime.SciNum;
 import tailspin.language.runtime.SmallSciNum;
 import tailspin.language.runtime.TailspinStrings;
 import tailspin.language.runtime.Templates;
+import tailspin.language.runtime.Templates.Type;
 import tailspin.language.runtime.TemplatesInstance;
 import tailspin.language.runtime.VocabularyType;
 
@@ -199,32 +200,10 @@ public class NodeFactory {
           when name.equals("set-state") ->
           visitSetState(setExpr, sourceCode.createSection(start, end - start));
       case ParseNode(String type, List<?> content, int start, int end)
-          when type.equals("templates") -> {
+          when type.equals("named-templates") -> {
         String name = (String) content.getLast();
-        enterNewScope(name, sourceCode.createSection(start, end - start));
-        if (content.getFirst() instanceof ParseNode p && p.name().equals("auxiliary")) {
-          currentScope().setAuxiliary();
-          content = content.subList(1, content.size());
-        }
-        String templateType = (String) content.getFirst();
-        int nextPart = content.size() - 2;
-        visitTemplatesBody((ParseNode) content.get(nextPart));
-        nextPart--;
-        if (nextPart > 0
-            && content.get(nextPart) instanceof ParseNode contract
-            && contract.name().equals("precondition")) {
-          MatcherNode precondition = visitMatcher(((ParseNode) contract.content()).content());
-          currentScope()
-              .setPrecondition(
-                  PreconditionNode.create(
-                      precondition,
-                      sourceCode.createSection(
-                          contract.start(), contract.end() - contract.start())));
-        }
-        Scope scope = exitScope();
-        Templates templates = scope.getTemplates();
-        templates.setType(templateType);
-        templates.setDefinitionLevel(scopes.size());
+        content = (List<?>) ((ParseNode) content.getFirst()).content();
+        Templates templates = getTemplates(content, start, end, name);
         currentScope().registerTemplates(name, templates);
         yield DoNothingNode.create(sourceCode.createSection(start, end - start));
       }
@@ -277,6 +256,34 @@ public class NodeFactory {
     };
   }
 
+  private Templates getTemplates(List<?> content, int start, int end, String name) {
+    enterNewScope(name, sourceCode.createSection(start, end - start));
+    if (content.getFirst() instanceof ParseNode p && p.name().equals("auxiliary")) {
+      currentScope().setAuxiliary();
+      content = content.subList(1, content.size());
+    }
+    String templateType = (String) content.getFirst();
+    int nextPart = content.size() - 1;
+    visitTemplatesBody((ParseNode) content.get(nextPart));
+    nextPart--;
+    if (nextPart > 0
+        && content.get(nextPart) instanceof ParseNode contract
+        && contract.name().equals("precondition")) {
+      MatcherNode precondition = visitMatcher(((ParseNode) contract.content()).content());
+      currentScope()
+          .setPrecondition(
+              PreconditionNode.create(
+                  precondition,
+                  sourceCode.createSection(
+                      contract.start(), contract.end() - contract.start())));
+    }
+    Scope scope = exitScope();
+    Templates templates = scope.getTemplates();
+    templates.setType(Type.valueOf(templateType));
+    templates.setDefinitionLevel(scopes.size());
+    return templates;
+  }
+
   private StatementNode visitTerminatedChain(Object stmt, boolean isTailCallEligible) {
     return switch (stmt) {
       case ParseNode valueChain ->
@@ -302,10 +309,10 @@ public class NodeFactory {
           transforms.addLast(new ParseNode("transform", "#", start, end));
         } else if (sinkType instanceof ParseNode(String call, ParseNode id, int cs, int ce)
             && call.equals("templates-call")) {
-          Templates sink = currentScope().findTemplates(id.content().toString());
-          if (!sink.getType().equals("sink"))
-            throw new IllegalStateException("Can only sink to sink " + id.content());
-          transforms.addLast(new ParseNode("transform", sinkType, start, end));
+          transforms.addLast(new ParseNode("transform", new ParseNode("sink-call", id, cs, ce), start, end));
+        } else if (sinkType instanceof ParseNode(String call, ParseNode definition, int cs, int ce)
+            && call.equals("inline-templates-call")) {
+          transforms.addLast(new ParseNode("transform", new ParseNode("inline-sink-call", definition, cs, ce), start, end));
         } else {
           throw new IllegalStateException("Unexpected value: " + sinkType);
         }
@@ -584,8 +591,8 @@ public class NodeFactory {
           asTransformNode(visitSource(source));
       case ParseNode(String name, List<?> bounds, int start, int end) when name.equals("range") ->
           asTransformNode(visitRange(bounds, sourceCode.createSection(start, end - start)));
-      case ParseNode(String name, Object implementation, int start, int end)
-          when name.equals("inline-templates-call") -> {
+      case ParseNode(String type, Object implementation, int start, int end)
+          when type.equals("inline-templates-call") || type.equals("inline-sink-call") -> {
         List<?> content =
             implementation instanceof List<?> objects ? objects : List.of(implementation);
         boolean isTry = false;
@@ -593,28 +600,19 @@ public class NodeFactory {
           isTry = true;
           content = content.subList(1, content.size());
         }
-        enterNewScope(null, sourceCode.createSection(start, end - start));
-        if (content.getFirst() instanceof ParseNode p && p.name().equals("auxiliary")) {
-          currentScope().setAuxiliary();
-          content = content.subList(1, content.size());
+        ParseNode definition = (ParseNode) content.getLast();
+        List<?> definitionContents = (List<?>) definition.content();
+        String templatesName = null;
+        if (definition.name().equals("named-templates")) {
+          templatesName = (String) definitionContents.getLast();
+          definitionContents = (List<?>) ((ParseNode) definitionContents.getFirst()).content();
         }
-        int nextPart = content.size() - 1;
-        visitTemplatesBody((ParseNode) content.get(nextPart));
-        nextPart--;
-        if (nextPart >= 0
-            && content.get(nextPart) instanceof ParseNode contract
-            && contract.name().equals("precondition")) {
-          MatcherNode precondition = visitMatcher(((ParseNode) contract.content()).content());
-          currentScope()
-              .setPrecondition(
-                  PreconditionNode.create(
-                      precondition,
-                      sourceCode.createSection(
-                          contract.start(), contract.end() - contract.start())));
+        Templates templates = getTemplates(definitionContents, start, end, templatesName);
+        if (type.equals("inline-templates-call") && !templates.getType().equals(Type.templates)) {
+          throw new AssertionError("Parse failed: inline " + templates.getType() + " called as " + Type.templates + " at " + start);
+        } else if (type.equals("inline-sink-call") && !templates.getType().equals(Type.sink)) {
+          throw new AssertionError("Parse failed: inline " + templates.getType() + " called as " + Type.sink + " at " + start);
         }
-        Scope scope = exitScope();
-        Templates templates = scope.getTemplates();
-        templates.setDefinitionLevel(scopes.size());
         yield SendToTemplatesNode.create(isTry,
                 RemoveValuesNode.create(templatesCallSlot),
                 scopes.size(),
@@ -633,7 +631,7 @@ public class NodeFactory {
         yield call;
       }
       case ParseNode(String type, Object call, int start, int end)
-          when type.equals("templates-call") -> {
+          when type.equals("templates-call") || type.equals("sink-call") -> {
         boolean isTry = false;
         if (call instanceof List<?> l
             && l.size() == 2
@@ -642,11 +640,19 @@ public class NodeFactory {
           isTry = true;
           call = l.getLast();
         }
+        SourceSection sourceSection = sourceCode.createSection(start, end - start);
+        String templatesName = (String) ((ParseNode) call).content();
+        Templates templates = currentScope().findTemplates(templatesName);
+        if (type.equals("templates-call") && !templates.getType().equals(Type.templates)) {
+          throw new AssertionError("Parse failed: " + templates.getType() + " " + templatesName + " called as " + Type.templates + " at " + start);
+        } else if (type.equals("sink-call") && !templates.getType().equals(Type.sink)) {
+          throw new AssertionError("Parse failed: " + templates.getType() + " " + templatesName + " called as " + Type.sink + " at " + start);
+        }
         yield  SendToTemplatesNode.create(isTry,
-                RemoveValuesNode.create(templatesCallSlot),
-                scopes.size(),
-                currentScope().findTemplates((String) ((ParseNode) call).content()),
-                sourceCode.createSection(start, end - start));
+            RemoveValuesNode.create(templatesCallSlot),
+            scopes.size(),
+            templates,
+            sourceSection);
       }
       case ParseNode(String type, ParseNode matcher, int start, int end)
           when type.equals("filter") ->
@@ -1103,6 +1109,24 @@ public class NodeFactory {
 
   private TailspinNode visitSource(ParseNode source) {
     return switch (source) {
+      case ParseNode(String name, ParseNode definition, int start, int end)
+          when name.equals("inline-source-templates") -> {
+        List<?> definitionContents = (List<?>) definition.content();
+        String templatesName = null;
+        if (definition.name().equals("named-templates")) {
+          templatesName = (String) definitionContents.getLast();
+          definitionContents = (List<?>) ((ParseNode) definitionContents.getFirst()).content();
+        }
+        Templates templates = getTemplates(definitionContents, start, end, templatesName);
+        if (!templates.getType().equals(Type.source)) {
+          throw new AssertionError("Parse failed: inline " + templates.getType() + " called as " + Type.templates + " at " + start);
+        }
+        yield SendToTemplatesNode.create(false,
+            SourceArgValue.create(INTERNAL_CODE_SOURCE),
+            scopes.size(),
+            templates,
+            INTERNAL_CODE_SOURCE);
+      }
       case ParseNode(String name, List<?> parts, int start, int end)
           when name.equals("type-cast") ->
           visitTypeCast(parts);
