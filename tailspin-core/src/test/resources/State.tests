@@ -249,3 +249,21 @@ end !
   $@ !
 end !
 =*java.lang.IllegalStateException
+---access unset state is error
+5 -> templates
+  $@ !
+end !
+=*java.lang.AssertionError
+---remove state
+5 -> templates
+  @ set $;
+  ^@ !
+end !
+=5
+---access removed state is error
+5 -> templates
+  @ set $;
+  ^@ -> !VOID
+  $@ !
+end !
+=*java.lang.AssertionError

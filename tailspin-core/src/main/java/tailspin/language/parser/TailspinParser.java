@@ -43,6 +43,7 @@ public class TailspinParser {
      source rule <|inline-source-templates|type-cast|numericish|non-numeric>
      inline-source-templates rule (<|='$'> ?<|ignorable-text>) <|templates-definition|named-templates> (?<|ignorable-text>)
      reference rule <|='$'> ?<|='@'> ?<|ID> ?<|lens-expression> ?<|message-send>
+     delete-state rule <|='^@'> ?<|ID> ?<|lens-expression>
      parenthesized-expression rule (<|='('> ?<|ignorable-text>) <|numericish> (?<|ignorable-text> <|=')'>) ?<|='"1"'|unit>
      range rule <|term> ?<|='~'> <|='..'> ?<|='~'> (?<|ignorable-text>) <|term> ?<|stride> (?<|ignorable-text>)
      stride rule (<|=':'> ?<|ignorable-text>) <|term> (?<|ignorable-text>)
@@ -115,7 +116,7 @@ public class TailspinParser {
      addition rule <|'[+-]'> (?<|ignorable-text>) <|term> *<|multiplication>
      term rule ?<|='\\'> <|numeric-literal|signed-numeric-expression> ?<|='\\'> (?<|ignorable-text>)
      signed-numeric-expression rule ?<|='-'> <|numeric-expression>
-     numeric-expression rule <|parenthesized-expression|reference|square-root> (?<|ignorable-text>)
+     numeric-expression rule <|parenthesized-expression|delete-state|reference|square-root> (?<|ignorable-text>)
      square-root rule (<|='√'>) <|term>
      numeric-literal rule <|NUM|INT> ?<|='"1"'|unit> (?<|ignorable-text>)
 

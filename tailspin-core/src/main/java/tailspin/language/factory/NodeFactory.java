@@ -65,6 +65,7 @@ import tailspin.language.nodes.numeric.SubtractNode;
 import tailspin.language.nodes.numeric.TruncateDivideNode;
 import tailspin.language.nodes.processor.MessageNode;
 import tailspin.language.nodes.state.AppendStateNode;
+import tailspin.language.nodes.state.DeleteStateNode;
 import tailspin.language.nodes.state.ReadStateNode;
 import tailspin.language.nodes.state.ReadStateValueNode;
 import tailspin.language.nodes.state.WriteStateValueNode;
@@ -1379,6 +1380,21 @@ public class NodeFactory {
     return result == null ? s : result;
   }
 
+  private TailspinNode visitDeleteState(Object ref) {
+    ValueNode read =
+        switch (ref) {
+          case String s -> ReadStateValueNode.create(currentScope().accessState(null));
+          default -> throw new IllegalStateException("Unexpected value: " + ref);
+        };
+    read = ReadStateNode.create(read, INTERNAL_CODE_SOURCE);
+    StatementNode delete =
+        switch (ref) {
+          case String s -> WriteStateValueNode.create(currentScope().accessState(null), VoidValue.create(INTERNAL_CODE_SOURCE));
+          default -> throw new IllegalStateException("Unexpected delete expression: " + ref);
+        };
+    return DeleteStateNode.create(read, delete);
+  }
+
   private TailspinNode visitReference(Object ref) {
     boolean readsState = false;
     List<?> predicate = List.of();
@@ -1697,6 +1713,8 @@ public class NodeFactory {
       // This is the odd case where it may not be a single value if the reference is the only thing in the expression
       case ParseNode(String name, Object reference, int start, int end)
           when name.equals("reference") -> visitReference(reference);
+      case ParseNode(String name, Object reference, int start, int end)
+          when name.equals("delete-state") -> visitDeleteState(reference);
       case ParseNode(
               String name,
               ParseNode(String ignored, ParseNode square, int is, int ie),
