@@ -160,7 +160,7 @@ public abstract class EqualityMatcherNode extends MatcherNode {
 
     @Specialization
     protected boolean doJavaStringString(String left, TruffleString right,
-        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+        @Cached(inline = false) @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
       TruffleString ts = TailspinStrings.fromJavaString(left, fromJavaStringNode);
       // Note: this requires same encoding to work
       return ts.equals(right);
@@ -168,7 +168,7 @@ public abstract class EqualityMatcherNode extends MatcherNode {
 
     @Specialization
     protected boolean doStringJavaString(TruffleString left, String right,
-        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+        @Cached(inline = false) @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
       TruffleString ts = TailspinStrings.fromJavaString(right, fromJavaStringNode);
       // Note: this requires same encoding to work
       return left.equals(ts);
@@ -176,7 +176,7 @@ public abstract class EqualityMatcherNode extends MatcherNode {
 
     @Specialization
     protected boolean doJavaStringJavaString(String left, String right,
-        @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+        @Cached(inline = false) @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
       TruffleString tsLeft = TailspinStrings.fromJavaString(left, fromJavaStringNode);
       TruffleString tsRight = TailspinStrings.fromJavaString(right, fromJavaStringNode);
       return tsLeft.equals(tsRight);

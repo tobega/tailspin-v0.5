@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.BinaryOperator;
 import tailspin.language.TailspinLanguage;
 import tailspin.language.nodes.MatcherNode;
@@ -19,12 +20,7 @@ import tailspin.language.nodes.StatementNode;
 import tailspin.language.nodes.TailspinNode;
 import tailspin.language.nodes.TransformNode;
 import tailspin.language.nodes.ValueNode;
-import tailspin.language.nodes.array.ArrayLiteral;
-import tailspin.language.nodes.array.ArrayMutateNode;
-import tailspin.language.nodes.array.ArrayRangeReadNode;
-import tailspin.language.nodes.array.ArrayReadNode;
-import tailspin.language.nodes.array.PrefixIndexNode;
-import tailspin.language.nodes.array.SuffixIndexNode;
+import tailspin.language.nodes.array.*;
 import tailspin.language.nodes.iterate.ChainNode;
 import tailspin.language.nodes.iterate.ChainStageNode;
 import tailspin.language.nodes.iterate.CreateRangeNode;
@@ -385,7 +381,8 @@ public class NodeFactory {
                       asTransformResult(value),
                       (target1, value1) -> AppendStateNode.create(target1, value1, sourceSection));
             } else {
-              value = visitWriteLensExpression(target, lensExpr, value);
+              final TailspinNode setValue = value;
+              value = visitWriteLensExpression(target, lensExpr, (t, le) -> doLensWrite(t, le, setValue));
             }
           } else {
             throw new IllegalStateException("Unexpected value: " + l);
@@ -400,31 +397,14 @@ public class NodeFactory {
   }
 
   private ValueNode visitWriteLensExpression(
-      ValueNode target, Object lensExpression, TailspinNode value) {
+          ValueNode target, Object lensExpression, BiFunction<ValueNode, Object, ValueNode> doBottom) {
     return switch (lensExpression) {
+      case ParseNode(String type, Object wrapped, int start, int end)
+          when type.equals("lens-expression") ->
+          visitWriteLensExpression(target, wrapped, doBottom);
       case ParseNode(String type, Object lensDimension, int start, int end)
           when type.equals("lens-dimension") ->
-          visitWriteLensExpression(target, lensDimension, value);
-      case ParseNode(String type, Object contents, int start, int end)
-          when type.equals("array-literal") ->
-          ArrayMutateNode.create(
-              sourceCode.createSection(start, end - start),
-              visitArrayLiteral(contents, sourceCode.createSection(start, end - start)),
-              target,
-              asTransformResult(value));
-      case ParseNode(String type, Object contents, int start, int end)
-          when type.equals("numericish") ->
-          ArrayMutateNode.create(
-              sourceCode.createSection(start, end - start),
-              asSingleValueNode(visitNumericish(contents)),
-              target,
-              asTransformResult(value));
-      case ParseNode(String type, ParseNode id, int start, int end) when type.equals("key") ->
-          WriteKeyValueNode.create(
-              currentScope().getVocabularyType((String) id.content()),
-              target,
-              asTransformResult(value),
-              sourceCode.createSection(start, end - start));
+          visitWriteLensExpression(target, lensDimension, doBottom);
       case List<?> dimension -> {
         Reference indexVar = null;
         if (dimension.get(1)
@@ -438,11 +418,62 @@ public class NodeFactory {
           indexVar = currentScope().defineValue(identifier);
         }
         ValueNode thisDimension = visitReadLensDimension(target, dimension.getFirst(), indexVar);
-        ValueNode modifiedTarget =
+        ValueNode upperValue =
             visitWriteLensExpression(
-                thisDimension, ((ParseNode) dimension.getLast()).content(), value);
-        yield visitWriteLensExpression(target, dimension.getFirst(), modifiedTarget);
+                thisDimension, ((ParseNode) dimension.getLast()).content(), doBottom);
+        yield visitWriteLensExpression(target, dimension.getFirst(), (t, l) -> doLensWrite(t, l, upperValue));
       }
+      default -> doBottom.apply(target, lensExpression);
+    };
+  }
+
+  private ValueNode doLensWrite(ValueNode target, Object lensExpression, TailspinNode value) {
+    return switch (lensExpression) {
+      case ParseNode(String type, Object contents, int start, int end)
+              when type.equals("array-literal") ->
+              ArrayMutateNode.create(
+                      sourceCode.createSection(start, end - start),
+                      visitArrayLiteral(contents, sourceCode.createSection(start, end - start)),
+                      target,
+                      asTransformResult(value));
+      case ParseNode(String type, Object contents, int start, int end)
+              when type.equals("numericish") ->
+              ArrayMutateNode.create(
+                      sourceCode.createSection(start, end - start),
+                      asSingleValueNode(visitNumericish(contents)),
+                      target,
+                      asTransformResult(value));
+      case ParseNode(String type, ParseNode id, int start, int end) when type.equals("key") ->
+              WriteKeyValueNode.create(
+                      currentScope().getVocabularyType((String) id.content()),
+                      target,
+                      asTransformResult(value),
+                      sourceCode.createSection(start, end - start));
+      default -> throw new IllegalStateException("Unexpected value: " + lensExpression);
+    };
+  }
+
+  private ValueNode doLensDelete(ValueNode target, Object lensExpression) {
+    return switch (lensExpression) {
+      case ParseNode(String type, Object contents, int start, int end)
+              when type.equals("array-literal") ->
+              ArrayMutateNode.create(
+                      sourceCode.createSection(start, end - start),
+                      visitArrayLiteral(contents, sourceCode.createSection(start, end - start)),
+                      target,
+                      asTransformResult(null));
+      case ParseNode(String type, Object contents, int start, int end)
+              when type.equals("numericish") ->
+              ArrayDeleteNode.create(
+                      sourceCode.createSection(start, end - start),
+                      asSingleValueNode(visitNumericish(contents)),
+                      target);
+      case ParseNode(String type, ParseNode id, int start, int end) when type.equals("key") ->
+              WriteKeyValueNode.create(
+                      currentScope().getVocabularyType((String) id.content()),
+                      target,
+                      asTransformResult(null),
+                      sourceCode.createSection(start, end - start));
       default -> throw new IllegalStateException("Unexpected value: " + lensExpression);
     };
   }
@@ -467,16 +498,16 @@ public class NodeFactory {
           indexVar = currentScope().defineValue(identifier);
         }
         ValueNode thisDimension = visitReadLensDimension(target, dimension.getFirst(), indexVar);
-        ValueNode modifiedTarget =
+        ValueNode upperValue =
             visitAppendState(
                 thisDimension, ((ParseNode) dimension.getLast()).content(), value, create);
-        yield visitWriteLensExpression(target, dimension.getFirst(), modifiedTarget);
+        yield visitWriteLensExpression(target, dimension.getFirst(), (t, le) -> doLensWrite(t, le, upperValue));
       }
       default ->
           visitWriteLensExpression(
               target,
               lensExpression,
-              create.apply(visitReadLensDimension(target, lensExpression, null), value));
+                  (t,le) -> doLensWrite(t, le, create.apply(visitReadLensDimension(target, lensExpression, null), value)));
     };
   }
 
@@ -1381,17 +1412,45 @@ public class NodeFactory {
   }
 
   private TailspinNode visitDeleteState(Object ref) {
-    ValueNode read =
+    ParseNode lensExpression = null;
+    String scopeId =
         switch (ref) {
-          case String s -> ReadStateValueNode.create(currentScope().accessState(null));
+          case String s -> null;
+          case List l -> {
+            String id = null;
+            ParseNode next = (ParseNode) l.get(1);
+            if (next.name().equals("ID")) {
+              id = (String) next.content();
+              if (l.size() > 2) {
+                next = (ParseNode) l.get(2);
+              } else {
+                next = null;
+              }
+            }
+            if (next == l.getLast() && next.name().equals("lens-expression")) {
+              lensExpression = (ParseNode) l.getLast();
+            } else if (next != null) {
+              throw new IllegalStateException("Unexpected value: " + ref);
+            }
+            yield id;
+          }
           default -> throw new IllegalStateException("Unexpected value: " + ref);
         };
+    int stateLevel = currentScope().accessState(scopeId);
+    ValueNode read = ReadStateValueNode.create(stateLevel);
+    if (lensExpression != null) {
+      read = visitReadLensExpression(read, lensExpression);
+      read = ConsolidateLensResultNode.create(asTransformResult(read));
+    }
     read = ReadStateNode.create(read, INTERNAL_CODE_SOURCE);
-    StatementNode delete =
-        switch (ref) {
-          case String s -> WriteStateValueNode.create(currentScope().accessState(null), VoidValue.create(INTERNAL_CODE_SOURCE));
-          default -> throw new IllegalStateException("Unexpected delete expression: " + ref);
-        };
+    StatementNode delete;
+    if (lensExpression == null) {
+      delete = WriteStateValueNode.create(stateLevel, VoidValue.create(INTERNAL_CODE_SOURCE));
+    } else {
+        ValueNode target = ReadStateValueNode.create(stateLevel);
+        ValueNode value = visitWriteLensExpression(target, lensExpression, this::doLensDelete);
+        delete = WriteStateValueNode.create(stateLevel, value);
+    };
     return DeleteStateNode.create(read, delete);
   }
 
@@ -1538,6 +1597,9 @@ public class NodeFactory {
     currentScope().pushTemporaryVariables();
     ValueNode expression =
         switch (lensExpression) {
+          case ParseNode(String type, Object wrapped, int start, int end)
+              when type.equals("lens-expression") ->
+              visitReadLensExpression(target, wrapped);
           case ParseNode(String type, Object lensDimension, int start, int end)
               when type.equals("lens-dimension") ->
               visitReadLensDimension(target, lensDimension, null);

@@ -12,7 +12,7 @@ import tailspin.language.runtime.stream.ListStream;
 @GenerateInline(false)
 public abstract class DoArrayWriteNode extends Node {
 
-  public abstract void executeDirect(Object target, Object index, Object value);
+  public abstract void executeDirect(TailspinArray target, Object index, Object value);
 
   @Specialization
   protected void doLong(TailspinArray array, long index, Object value) {
@@ -34,7 +34,7 @@ public abstract class DoArrayWriteNode extends Node {
 
   @Specialization
   @SuppressWarnings("unused")
-  protected void doIllegal(Object receiver, Object lens, Object value) {
+  protected void doIllegal(TailspinArray receiver, Object lens, Object value) {
     CompilerDirectives.transferToInterpreterAndInvalidate();
     throw new TypeError(String.format("Cannot access %s by %s to set %s", receiver.getClass(), lens.getClass(), value.getClass()),
         this);

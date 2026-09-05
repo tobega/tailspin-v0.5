@@ -54,6 +54,12 @@ public class TailspinArray implements TailspinObject {
     arrayElements[i] = value;
   }
 
+  public void deleteNative(int i) {
+    System.arraycopy(arrayElements, i + 1, arrayElements, i, (int) length - i - 1);
+    arrayElements[(int)  length -1] = null;
+    length = length - 1;
+  }
+
   public Object stream() {
     if (length == 0) return null;
     if (length == 1) return arrayElements[0];

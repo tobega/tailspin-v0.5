@@ -267,3 +267,40 @@ end !
   $@ !
 end !
 =*java.lang.AssertionError
+---remove named state
+foo templates
+  @ set $;
+  1 -> templates
+    ^@foo !
+  end !
+end foo
+5 -> foo !
+=5
+---access removed named state is error
+foo templates
+  @ set $;
+  1 -> templates
+    ^@foo -> !VOID
+    $@foo !
+  end !
+end foo
+5 -> foo !
+=*java.lang.AssertionError
+---access state removed as named in subscope is error
+foo templates
+  @ set $;
+  1 -> templates
+    ^@foo -> !VOID
+  end -> !VOID
+  $@ !
+end foo
+5 -> foo !
+=*java.lang.AssertionError
+---remove array member
+3 -> templates
+  @ set [1..$];
+  ^@(2) !
+  $@ !
+end !
+=2, [1, 3]
+
