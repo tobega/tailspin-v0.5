@@ -443,6 +443,14 @@ public class NodeFactory {
                       asSingleValueNode(visitNumericish(contents)),
                       target,
                       asTransformResult(value));
+      case ParseNode(String type, Object bounds, int start, int end)
+              when type.equals("lens-range") ->
+              ArrayMutateNode.create(
+                      sourceCode.createSection(start, end - start),
+                      visitLensRange(
+                              target, bounds, null, sourceCode.createSection(start, end - start)),
+                      target,
+                      asTransformResult(value));
       case ParseNode(String type, ParseNode id, int start, int end) when type.equals("key") ->
               WriteKeyValueNode.create(
                       currentScope().getVocabularyType((String) id.content()),
@@ -1555,7 +1563,13 @@ public class NodeFactory {
               sourceCode.createSection(start, end - start));
       case ParseNode(String type, Object bounds, int start, int end)
           when type.equals("lens-range") ->
-          visitLensRange(target, bounds, indexVar, sourceCode.createSection(start, end - start));
+          ArrayReadNode.create(
+              true,
+              target,
+              visitLensRange(
+                  target, bounds, indexVar, sourceCode.createSection(start, end - start)),
+              indexVar,
+              sourceCode.createSection(start, end - start));
       case ParseNode(
               String type,
               ParseNode(String ignored, String key, int is, int ie),
@@ -1636,7 +1650,7 @@ public class NodeFactory {
   }
 
   @SuppressWarnings("unchecked")
-  private ArrayRangeReadNode visitLensRange(
+  private CreateRangeNode visitLensRange(
       ValueNode target, Object boundsSpec, Reference indexVar, SourceSection sourceSection) {
     List<Object> bounds;
     if (boundsSpec instanceof List<?> l) {
@@ -1673,11 +1687,7 @@ public class NodeFactory {
       inclusiveEnd = separator + 1 == bounds.size();
       end = VoidValue.create(sourceSection);
     }
-    return ArrayRangeReadNode.create(
-        target,
-        CreateRangeNode.create(start, inclusiveStart, end, inclusiveEnd, stride, sourceSection),
-        indexVar,
-        sourceSection);
+    return CreateRangeNode.create(start, inclusiveStart, end, inclusiveEnd, stride, sourceSection);
   }
 
   // This will be a single value unless it is a lone reference

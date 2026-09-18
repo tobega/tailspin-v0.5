@@ -214,6 +214,20 @@ end !
   $@!
 end !
 =[[{ bar: 4, foo: 1 }, { bar: 4, foo: 3 }], [{ bar: 3, foo: 6 }, { bar: 9, foo: 8 }]]
+---set all sub-arrays from stream
+1 -> templates
+  @ set [[1,2], [3,4]];
+  @(..; 1) set [0, 1]...;
+  $@ !
+end !
+=[[0, 2], [1, 4]]
+---set all sub-arrays from range
+1 -> templates
+  @ set [[1,2], [3,4]];
+  @(..; 1) set 0..1;
+  $@ !
+end !
+=[[0, 2], [1, 4]]
 ---append array
 5 -> templates
   @ set [1];
@@ -303,4 +317,10 @@ end foo
   $@ !
 end !
 =2, [1, 3]
-
+---remove array member from subarrays
+3 -> templates
+  @ set [[1..$], [2..$], [3..$]];
+  ^@(..; \1) !
+  $@ !
+end !
+=[3, 3, 3], [[1, 2], [2], []]

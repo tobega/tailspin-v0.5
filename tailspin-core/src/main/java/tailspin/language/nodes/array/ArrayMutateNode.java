@@ -10,8 +10,10 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.source.SourceSection;
 import tailspin.language.TypeError;
 import tailspin.language.nodes.ValueNode;
+import tailspin.language.nodes.iterate.GetNextRangeValueNode;
 import tailspin.language.runtime.TailspinArray;
 import tailspin.language.runtime.stream.ListStream;
+import tailspin.language.runtime.stream.RangeStream;
 
 @NodeChild(value = "array", type = ValueNode.class)
 @NodeChild(value = "value", type = ValueNode.class)
@@ -28,17 +30,20 @@ public abstract class ArrayMutateNode extends ValueNode {
 
   public abstract Object executeDirect(VirtualFrame frame, Object target, Object value);
 
-  public static ArrayMutateNode create(SourceSection sourceSection, ValueNode index, ValueNode array,
-      ValueNode value) {
+  public static ArrayMutateNode create(
+      SourceSection sourceSection, ValueNode index, ValueNode array, ValueNode value) {
     return ArrayMutateNodeGen.create(sourceSection, index, array, value);
   }
 
   @Specialization
-  protected Object doSimple(VirtualFrame frame, TailspinArray array, Object value,
+  protected Object doSimple(
+      VirtualFrame frame,
+      TailspinArray array,
+      Object value,
       @Cached DoArrayWriteNode arrayWriteNode) {
     TailspinArray result = array.getThawed();
     frame.setObjectStatic(LENS_CONTEXT_SLOT, result);
-    arrayWriteNode.executeDirect(result, lensNode.executeGeneric(frame), value);
+    arrayWriteNode.executeDirect(frame, result, lensNode.executeGeneric(frame), value);
     frame.clearObjectStatic(LENS_CONTEXT_SLOT);
     return result;
   }
@@ -56,10 +61,29 @@ public abstract class ArrayMutateNode extends ValueNode {
   }
 
   @Specialization
+  @SuppressWarnings("unchecked")
+  protected Object doManyRange(
+      VirtualFrame frame,
+      ListStream arrayStream,
+      RangeStream valueStream,
+      @Cached(neverDefault = true, inline = true) GetNextRangeValueNode getNextRangeValueNode) {
+    Object[] arrays = arrayStream.getArray();
+    int size = arrayStream.size();
+    for (int i = 0; i < size; i++) {
+      arrays[i] =
+          executeDirect(frame, arrays[i], getNextRangeValueNode.execute(frame, this, valueStream));
+    }
+    return arrayStream;
+  }
+
+  @Specialization
   @SuppressWarnings("unused")
   protected Object doIllegal(VirtualFrame frame, Object receiver, Object value) {
     CompilerDirectives.transferToInterpreterAndInvalidate();
-    throw new TypeError(String.format("Cannot access %s by %s to set %s", receiver.getClass(), lensNode.executeGeneric(frame).getClass(), value.getClass()),
+    throw new TypeError(
+        String.format(
+            "Cannot access %s by %s to set %s",
+            receiver.getClass(), lensNode.executeGeneric(frame).getClass(), value.getClass()),
         this);
   }
 }
